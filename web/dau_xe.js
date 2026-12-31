@@ -276,10 +276,10 @@ function veLan() {
       if (b.loai === "tra_loi") continue;
       const tinh = b.den !== k.nut_hoi && !daTinh.has(b.den);
       if (tinh) daTinh.add(b.den);
-      chip.push(tao("span", tinh ? {} : { class: "bo", title: b.den === k.nut_hoi ? "Không tính: đây là nút hỏi" : "Không tính: nút này đã hỏi rồi" }, String(b.den).replace("Thư mục vùng ", "").replace("Thư mục gốc", "Gốc")));
+      chip.push(tao("span", tinh ? { class: b.den === "Thư mục gốc" && "chu" } : { class: "bo" + (b.den === "Thư mục gốc" ? " chu" : ""), title: b.den === k.nut_hoi ? "Không tính: đây là nút hỏi" : "Không tính: nút này đã hỏi rồi" }, String(b.den).replace("Thư mục vùng ", "").replace("Thư mục gốc", "Gốc")));
     }
     const het = k && nhipLan >= k.cuoi;
-    if (het) chip.push(k.dia_chi ? tao("span", { class: "duoc", role: "img", "aria-label": "Đã có địa chỉ", title: "Đã có địa chỉ" }, "✓") : tao("span", { class: "truot" }, "Không thấy"));
+    if (het) chip.push(k.dia_chi ? tao("span", { class: "duoc", role: "img", "aria-label": "Đã có địa chỉ", title: "Đã có địa chỉ" }, "✓") : tao("span", { class: "truot chu" }, "Không thấy"));
     return tao("div", { class: "lan" + (cach === chon.cach ? " xem" : "") + (het && k.dia_chi && k.so_nut === itNhat ? " it-nhat" : "") },
       tao("div", { class: "o-ten-lan" }, tao("button", { class: "ten", "data-k": "lan" + cach, "aria-pressed": String(cach === chon.cach), onclick: () => xemCach(cach) }, ten), cach === "multicast" ? nhomMulticast() : null),
       tao("div", { class: "chip" }, ...chip),

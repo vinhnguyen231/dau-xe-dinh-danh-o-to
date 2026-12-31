@@ -14,6 +14,7 @@
   --do: #b9322a;
   --luc: #17703f;
   --luc-nhat: #d8eee0;
+  /* Chỉ dùng cho số và mã xe, vì phông này có thể thiếu dấu tiếng Việt. */
   --so: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
   --em: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -24,7 +25,7 @@ h1, h2, h3, p, ol, ul, dl, dd, fieldset { margin: 0; padding: 0; }
 ol, ul { list-style: none; } fieldset { border: 0; min-width: 0; }
 h2 { font-size: 17px; font-weight: 600; } h3 { font-size: 15px; font-weight: 600; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-b, .ma, .so { font-family: var(--so); font-variant-numeric: tabular-nums; }
+.ma, .so, .bang b { font-family: var(--so); font-variant-numeric: tabular-nums; }
 .chu-phu { color: var(--phu); font-size: 14px; }
 
 button, select, input { font: inherit; color: inherit; }
@@ -56,7 +57,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0
 .con-tro { stroke: #7a6a45; stroke-width: 2; stroke-dasharray: 5 5; } .nhanh { stroke: #8ba093; stroke-width: 2; }
 .vet { stroke: var(--lam); stroke-width: 3; } .vet.tra { stroke: var(--luc); stroke-dasharray: 2 7; stroke-width: 3.500; }
 .goi-tin { fill: var(--lam); stroke: #fff; stroke-width: 2; } .goi-tin.tra { fill: var(--luc); }
-#nen text { fill: var(--chu); stroke: none; font: 600 13px var(--so); text-anchor: middle; }
+#nen text { fill: var(--chu); stroke: none; font: 600 13px "Segoe UI", system-ui, sans-serif; text-anchor: middle; }
 
 .cot, .thu-muc { transform: translate(-50%, -50%); padding: 0; z-index: 2; }
 .cot { width: 46px; height: 54px; min-height: 0; border: 2px solid var(--chu); border-radius: 23px 23px 4px 4px; background: linear-gradient(var(--do) 21px, #fff 21px); font: 600 23px/30px var(--so); padding-top: 19px; }
@@ -85,7 +86,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0
 .chuyen button { min-width: 42px; padding: 4px 8px; font-family: var(--so); font-weight: 600; } .chuyen button[aria-disabled] { background: var(--nhua); border-color: var(--nhua); color: #fff; cursor: default; }
 .chi-tiet .xoa { justify-self: start; min-height: 30px; padding: 2px 8px; margin-left: -8px; color: var(--do); }
 .bang { padding: 10px 0; border-top: 1px solid var(--vien); } .bang p { color: var(--phu); font-size: 14px; }
-.bang li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; margin: 0 -8px; border-radius: 4px; font-family: var(--so); overflow-wrap: anywhere; } .bang li.chon { background: #fbe6b4; }
+.bang li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; margin: 0 -8px; border-radius: 4px; overflow-wrap: anywhere; } .bang li.chon { background: #fbe6b4; }
 #nhat-ky { margin-top: 14px; } #nhat-ky summary { cursor: pointer; font-weight: 600; } #nhat-ky li { padding: 4px 0; font-size: 14px; color: var(--phu); border-bottom: 1px solid #e3eae5; }
 
 /* Sáu làn */
@@ -98,7 +99,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0
 .lan .so { font-size: 19px; font-weight: 600; } .lan .so.tin { font-weight: 400; font-size: 16px; color: var(--phu); } .lan.it-nhat .so:not(.tin) { color: var(--luc); }
 .chip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .chip > span { min-width: 28px; padding: 1px 6px; border-radius: 4px; background: var(--lam); color: #fff; font: 600 14px/20px var(--so); text-align: center; animation: hien .25s var(--em); }
-.chip > .bo { background: none; color: var(--phu); box-shadow: inset 0 0 0 1px #93a29a; } .chip > .duoc { background: var(--luc); } .chip > .truot { background: var(--do); }
+.chip > .bo { background: none; color: var(--phu); box-shadow: inset 0 0 0 1px #93a29a; } .chip > .duoc { background: var(--luc); } .chip > .truot { background: var(--do); } .chip > .chu { font-family: inherit; }
 @keyframes hien { from { transform: scale(.4); } }
 .nhom { position: relative; z-index: 1; display: flex; gap: 3px; }
 .nhom button { min-height: 24px; min-width: 25px; padding: 0 3px; font: 600 13px var(--so); } .nhom button[aria-pressed="true"] { background: var(--nhua); border-color: var(--nhua); color: #fff; }
