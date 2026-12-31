@@ -41,6 +41,10 @@ Bấm vào một trạm hoặc đám mây để xem bảng bên trong nút đó.
 | Tra theo vòng | DHT – Chord, chỉ dùng successor |
 | Hỏi lên cấp trên | Hierarchical |
 
+## Slide
+
+[`Slide_Dau_Xe.pptx`](Slide_Dau_Xe.pptx): 7 slide về bài toán, sáu cách tìm và kết quả thực nghiệm. Nhấn F5 để xem đủ hiệu ứng, mỗi lần bấm là sang slide tiếp theo. Chuyển cảnh Morph cần PowerPoint 2019 trở lên hoặc Microsoft 365, bản cũ hơn sẽ thay bằng mờ dần. Lời thuyết trình nằm trong phần ghi chú.
+
 ## Yêu cầu đề bài nằm ở đâu
 
 | Yêu cầu | Trên trang | Trong `dinh_danh.py` |
