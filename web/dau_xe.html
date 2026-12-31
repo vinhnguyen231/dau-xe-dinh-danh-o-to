@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dấu Xe (bản thô)</title>
+<style>
+  /* Bản thô: chỉ đủ để thử chức năng, chưa phải giao diện chính thức. */
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font:15px/1.5 "Segoe UI",system-ui,sans-serif; color:#1d2327; background:#f4f5f6; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-bottom:12px; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:16px; margin:0 0 8px; } h3 { font-size:15px; margin:0 0 4px; }
+  header p { margin:0; color:#56616a; flex:1; }
+  main { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:12px; align-items:start; }
+  section { background:#fff; border:1px solid #cfd5da; border-radius:6px; padding:12px; margin-bottom:12px; }
+  button,select,input { font:inherit; color:inherit; padding:4px 10px; border:1px solid #8b969f; border-radius:4px; background:#fff; }
+  button { cursor:pointer; } button:hover { background:#eceff1; } .ban button { opacity:.5; cursor:progress; }
+  button.chinh { background:#1d2327; color:#fff; border-color:#1d2327; } button.chinh:hover { background:#3a444c; }
+  :focus-visible { outline:2px solid #0b67c2; outline-offset:2px; }
+  .hang { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:10px; }
+  label { display:inline-flex; align-items:center; gap:6px; }
+  fieldset { border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:4px 12px; } legend { float:left; margin-right:12px; }
+  #nut { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .nut { border:2px solid #cfd5da; border-radius:6px; padding:8px; min-height:120px; }
+  .nut.hoi { border-color:#0b67c2; } .nut.lien-he { border-color:#1d2327; background:#eef1f3; } .nut.co-xe { border-color:#1c7a43; background:#e8f5ed; }
+  .nut p { margin:0; font-size:13px; overflow-wrap:anywhere; } .nut small { color:#56616a; }
+  .cuon { overflow-x:auto; } table { border-collapse:collapse; width:100%; }
+  th,td { text-align:left; padding:5px 8px; border-bottom:1px solid #e3e7ea; vertical-align:top; } th { font-weight:600; white-space:nowrap; }
+  td.so { text-align:right; font-variant-numeric:tabular-nums; }
+  .thanh { display:inline-block; height:10px; background:#1d2327; vertical-align:middle; margin-right:8px; }
+  ol,ul { margin:0; padding-left:22px; } #buoc { min-height:48px; } .tra { color:#1c7a43; }
+  #nhat-ky { list-style:none; padding:0; max-height:170px; overflow:auto; font-size:13px; }
+  #bao { min-height:24px; margin:0 0 8px; } #bao.loi { color:#b3261e; }
+  @media (max-width:980px) { main { grid-template-columns:minmax(0,1fr); } #nut { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dấu Xe</h1>
+  <p>Tìm ô tô theo định danh khi địa chỉ thay đổi. Bản thô, chưa làm giao diện.</p>
+  <button id="dat-lai">Đặt lại dữ liệu mẫu</button>
+</header>
+<p id="bao" role="status"></p>
+<main>
+  <div>
+    <section><h2>Các nút mạng</h2><div id="nut"></div></section>
+    <section>
+      <h2>Ô tô</h2>
+      <div class="cuon"><table><thead><tr><th>Định danh</th><th>Tên</th><th>Địa chỉ hiện tại</th><th>Khóa băm</th><th>Hành trình</th><th>Chuyển tới</th><th></th></tr></thead><tbody id="xe"></tbody></table></div>
+      <form id="them" class="hang" style="margin:10px 0 0">
+        <label>Tên xe <input name="ten" required maxlength="40" autocomplete="off"></label>
+        <label>Đăng ký tại <select name="nut" class="ds-nut"></select></label>
+        <button>Thêm xe</button>
+      </form>
+    </section>
+    <section><h2>Nhật ký di chuyển</h2><ul id="nhat-ky"></ul></section>
+  </div>
+  <div>
+    <section>
+      <h2>Tìm xe</h2>
+      <div class="hang">
+        <label>Xe cần tìm <select id="ma"></select></label>
+        <label>Nút hỏi <select id="nut-hoi" class="ds-nut"></select></label>
+        <label>Cách tìm <select id="cach"></select></label>
+      </div>
+      <fieldset id="nhom" class="hang"><legend>Nhóm multicast</legend></fieldset>
+      <div class="hang" style="margin:0">
+        <button id="tim" class="chinh">Tìm</button>
+        <button id="so-sanh">So sánh cả 6 cách</button>
+        <button id="kich-ban">Cho xe qua 3 nút rồi so sánh</button>
+      </div>
+    </section>
+    <section><h2 id="tieu-de-buoc">Quá trình tìm</h2><ol id="buoc"></ol><p id="ket-luan" style="margin:8px 0 0"></p></section>
+    <section id="khung-so-sanh" hidden>
+      <h2>So sánh</h2>
+      <div class="cuon"><table><thead><tr><th>Cách tìm</th><th>Số nút liên hệ</th><th>Số tin</th><th>Kết quả</th><th></th></tr></thead><tbody id="bang"></tbody></table></div>
+      <p style="margin:8px 0 0"><small>Số nút liên hệ không tính nút hỏi. Số tin gồm cả tin trả lời.</small></p>
+    </section>
+    <section><details><summary>Bảng bên trong từng nút và thư mục</summary><div id="bang-nut" class="cuon" style="margin-top:8px"></div></details></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const cho = ms => new Promise(xong => setTimeout(xong, ms));
+let tt, lanChieu = 0, dangBan = false;
+
+function the(ten, thuoc_tinh = {}, ...con) {
+  const e = Object.assign(document.createElement(ten), thuoc_tinh);
+  e.append(...con);
+  return e;
+}
+const tenNut = n => typeof n === "number" ? `Nút ${n}` : n;
+
+function bao(chu, loi = false) { $("bao").textContent = chu; $("bao").className = loi ? "loi" : ""; }
+
+async function lenh(lam, them = {}) {
+  let tra;
+  try {
+    tra = await fetch("/lenh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lam, ...them }) });
+  } catch { throw Error("Chương trình đã dừng. Hãy mở lại chay_demo.bat."); }
+  const kq = await tra.json();
+  if (!tra.ok) throw Error(kq.loi);
+  tt = kq.trang_thai;
+  ve();
+  return kq.ket_qua;
+}
+
+// Bỏ qua lần bấm mới khi việc trước chưa xong, để hai việc không chồng lên nhau.
+async function chay(viec) {
+  if (dangBan) return;
+  dangBan = true;
+  document.body.classList.add("ban");
+  bao("");
+  try { await viec(); } catch (loi) { bao(loi.message, true); }
+  dangBan = false;
+  document.body.classList.remove("ban");
+}
+
+function doiLuaChon(o, ds) {
+  const cu = o.value;
+  o.replaceChildren(...ds.map(([gia_tri, chu]) => the("option", { value: gia_tri }, chu)));
+  if (ds.some(([gia_tri]) => String(gia_tri) === cu)) o.value = cu;
+}
+
+function ve() {
+  $("nut").replaceChildren(...tt.nut.map(n => {
+    const xe = Object.entries(n.xe);
+    const o = the("div", { className: "nut" }, the("h3", {}, `Nút ${n.so}`),
+      ...(xe.length ? xe.map(([ma, dc]) => the("p", {}, the("b", {}, ma), " ", dc)) : [the("small", {}, "Chưa có xe")]));
+    o.dataset.nut = n.so;
+    return o;
+  }));
+  $("xe").replaceChildren(...tt.xe.map(x => {
+    const chon = the("select", { ariaLabel: `Chuyển ${x.ma} tới nút` },
+      ...tt.nut.filter(n => n.so !== x.nut).map(n => the("option", { value: n.so }, `Nút ${n.so}`)));
+    return the("tr", {}, the("td", {}, the("b", {}, x.ma)), the("td", {}, x.ten), the("td", {}, x.dia_chi), the("td", {}, String(x.khoa)),
+      the("td", {}, x.hanh_trinh.length > 6 ? `${x.nut_goc} → … → ${x.hanh_trinh.slice(-4).join(" → ")}` : x.hanh_trinh.join(" → ")),
+      the("td", {}, chon, " ", the("button", { onclick: () => chay(() => chuyen(x.ma, Number(chon.value))) }, "Chuyển")),
+      the("td", {}, the("button", { ariaLabel: `Xóa ${x.ma}`, onclick: () => chay(async () => { xoaKetQua(); await lenh("xoa", { ma: x.ma }); }) }, "Xóa")));
+  }));
+  $("nhat-ky").replaceChildren(...(tt.nhat_ky.length ? tt.nhat_ky : ["Chưa có xe nào di chuyển"]).map(d => the("li", {}, d)));
+  doiLuaChon($("ma"), tt.xe.map(x => [x.ma, `${x.ma} · ${x.ten}`]));
+  doiLuaChon($("cach"), Object.entries(tt.cach_tim));
+  document.querySelectorAll(".ds-nut").forEach(o => doiLuaChon(o, tt.nut.map(n => [n.so, `Nút ${n.so}`])));
+  if (!$("nhom").querySelector("input"))
+    $("nhom").append(...tt.nut.map((n, i) => the("label", {}, the("input", { type: "checkbox", value: n.so, checked: i > 1 }), `Nút ${n.so}`)));
+  veBangNut();
+}
+
+function veBangNut() {
+  const cap = (bang, chu) => Object.entries(bang).map(([ma, v]) => `${ma} ${chu(v)}`).join("; ") || "trống";
+  const dong = [["Nút", "Con trỏ chuyển tiếp", "Home", "Khóa Chord đang giữ"],
+    ...tt.nut.map(n => [`Nút ${n.so}`, cap(n.con_tro, v => `→ ${v}`), cap(n.home, v => v), cap(n.khoa, v => v)])];
+  const dongThuMuc = [["Thư mục", "Bản ghi"], ...Object.entries(tt.thu_muc).map(([ten, b]) => [ten, cap(b, v => `→ ${tenNut(v)}`)])];
+  $("bang-nut").replaceChildren(...[dong, dongThuMuc].map(ds => the("table", {},
+    ...ds.map((d, i) => the("tr", {}, ...d.map(o => the(i ? "td" : "th", {}, o)))))));
+}
+
+function xoaKetQua() {
+  lanChieu++;
+  $("tieu-de-buoc").textContent = "Quá trình tìm";
+  $("buoc").replaceChildren();
+  $("ket-luan").textContent = "";
+  $("khung-so-sanh").hidden = true;
+}
+
+async function chuyen(ma, nut) {
+  xoaKetQua();
+  const kq = await lenh("di_chuyen", { ma, nut });
+  bao(`${ma} đã sang nút ${nut}, địa chỉ mới ${kq.dia_chi}`);
+}
+
+const thamSo = () => ({ ma: $("ma").value, nut_hoi: Number($("nut-hoi").value),
+  nhom: [...$("nhom").querySelectorAll("input:checked")].map(o => Number(o.value)) });
+
+function danhDau(nut, lop) { document.querySelector(`.nut[data-nut="${nut}"]`)?.classList.add(lop); }
+
+// Hiện lần lượt từng tin. Bấm xem cách khác thì lần chiếu cũ tự dừng.
+async function chieu(kq) {
+  const lan = ++lanChieu;
+  document.querySelectorAll(".nut").forEach(o => o.classList.remove("hoi", "lien-he", "co-xe"));
+  $("tieu-de-buoc").textContent = `Quá trình tìm: ${kq.ten}, nút ${kq.nut_hoi} tìm ${kq.ma}`;
+  $("buoc").replaceChildren();
+  $("ket-luan").textContent = "";
+  danhDau(kq.nut_hoi, "hoi");
+  for (const b of kq.buoc) {
+    $("buoc").append(the("li", { className: b.loai === "tra_loi" ? "tra" : "" }, the("b", {}, `${tenNut(b.tu)} → ${tenNut(b.den)}: `), b.noi_dung));
+    if (b.loai === "hoi") danhDau(b.den, "lien-he");
+    await cho(350);
+    if (lan !== lanChieu) return;
+  }
+  if (kq.dia_chi) danhDau(tt.xe.find(x => x.ma === kq.ma).nut, "co-xe");
+  $("ket-luan").textContent = (kq.dia_chi ? `Tìm được địa chỉ ${kq.dia_chi}. ` : "Không thấy xe trong nhóm. ")
+    + (kq.so_nut ? `Liên hệ ${kq.so_nut} nút, ${kq.so_tin} tin.` : "Nút hỏi có sẵn câu trả lời, không cần liên hệ nút nào.");
+}
+
+function veSoSanh(ds) {
+  const lon = Math.max(...ds.map(k => k.so_nut), 1);
+  $("bang").replaceChildren(...ds.map(k => {
+    const thanh = the("span", { className: "thanh" });
+    thanh.style.width = `${k.so_nut / lon * 90}px`;
+    return the("tr", {}, the("td", {}, k.ten), the("td", {}, thanh, String(k.so_nut)), the("td", { className: "so" }, String(k.so_tin)),
+      the("td", {}, k.dia_chi || "Không thấy trong nhóm"), the("td", {}, the("button", { onclick: () => chieu(k) }, "Xem từng bước")));
+  }));
+  $("khung-so-sanh").hidden = false;
+}
+
+async function soSanh() {
+  const ds = await lenh("so_sanh", thamSo());
+  xoaKetQua();
+  veSoSanh(ds);
+}
+
+$("tim").onclick = () => chay(async () => { const [kq] = await lenh("tim", { ...thamSo(), cach: $("cach").value }); await chieu(kq); });
+$("so-sanh").onclick = () => chay(soSanh);
+$("kich-ban").onclick = () => chay(async () => {
+  xoaKetQua();
+  const { ma } = thamSo(), vong = tt.nut.map(n => n.so);
+  const dau = vong.indexOf(tt.xe.find(x => x.ma === ma)?.nut);
+  for (let i = 1; i <= 3; i++) {
+    await chuyen(ma, vong[(dau + i) % 4]);
+    await cho(700);
+  }
+  await soSanh();
+  bao(`${ma} đã đi qua 3 nút. Bấm "Xem từng bước" để xem đường đi của mỗi cách tìm.`);
+});
+$("dat-lai").onclick = () => chay(async () => { xoaKetQua(); await lenh("dat_lai"); });
+$("them").onsubmit = su_kien => {
+  su_kien.preventDefault();
+  const f = su_kien.target;
+  chay(async () => { await lenh("them", { ten: f.ten.value, nut: Number(f.nut.value) }); f.ten.value = ""; });
+};
+
+new EventSource("/dang-mo");
+fetch("/api/trang-thai").then(t => t.json()).then(d => { tt = d; ve(); $("nut-hoi").value = 9; });
+</script>
+</body>
+</html>
