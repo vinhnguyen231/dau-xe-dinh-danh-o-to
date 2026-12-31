@@ -58,6 +58,7 @@ const TOI_DA_DAU = 5;
 /* Chỗ đậu thứ i trong số tong xe ở nút n. */
 function choDau(n, i, tong) {
   const p = diem(n, 1.27), le = i - (Math.min(tong, TOI_DA_DAU) - 1) / 2;
+  if (n === 3) return { x: 880 + i * 72, y: p.y }; // xếp dần sang phải để nhà ở nút 3 không che xe
   return Math.abs(p.x - 600) > 400 ? { x: p.x - le * 8, y: p.y + le * 68 } : { x: p.x + le * 104, y: p.y };
 }
 const noiDiem = (ds) => "M" + ds.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L");
@@ -119,7 +120,7 @@ const HINH_TRAM = {
   25: `<path d="M-38-88H5V0h-43z" fill="#6d93cf"/><path d="M5-62h34V0H5z" fill="#4c6fa8"/>${[-80, -64, -48, -32].map((y) => cs(-32, y) + cs(-17, y)).join("")}${[-54, -38].map((y) => cs(11, y) + cs(25, y, 9)).join("")}<path d="M-24 0v-14h14V0zM14 0v-14h14V0z" fill="#2c4468"/>`,
 };
 function dungVat() {
-  const cayDat = [[-60, 300, 1], [40, 262, 0.8], [180, 236, 0.75], [330, 226, 0.7], [470, 222, 0.7], [640, 220, 0.68], [1110, 262, 0.8], [1190, 330, 1], [1270, 420, 1.1], [-40, 470, 1.15], [60, 560, 1.25], [230, 612, 1.3], [760, 626, 1.3], [930, 600, 1.25], [1120, 566, 1.2], [420, 330, 0.8], [700, 318, 0.78], [760, 452, 1], [390, 470, 1]];
+  const cayDat = [[-60, 300, 1], [40, 262, 0.8], [180, 236, 0.75], [330, 226, 0.7], [470, 222, 0.7], [640, 220, 0.68], [1262, 262, 0.8], [1190, 330, 1], [1270, 420, 1.1], [-40, 470, 1.15], [60, 560, 1.25], [230, 612, 1.3], [760, 626, 1.3], [930, 600, 1.25], [1120, 566, 1.2], [420, 330, 0.8], [700, 318, 0.78], [760, 452, 1], [390, 470, 1]];
   const vat = cayDat.map(([x, y, s], i) => [y, `<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="17" ry="4" fill="#000" opacity=".18"/><g class="cay" style="animation-delay:-${(i * 1.3) % 5}s"><path d="M-3 0h6v-20h-6z" fill="#7a5340"/>${i % 3 ? `<circle cy="-34" r="18" fill="${i % 2 ? "#3f8f62" : "#57a565"}"/><circle cx="-6" cy="-39" r="8" fill="#fff" opacity=".12"/>` : `<path d="M0-66L15-34H7l12 20h-38l12-20h-8z" fill="#2f7d63"/>`}</g></g>`]);
   for (const v of [1, 6, 12.5, 14.5, 20, 22.5, 28, 30.5]) {
     const p = diem(v, 1.16), s = xaGan(p.y);
