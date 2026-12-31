@@ -35,12 +35,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
-          # Ghi chú phát hành lấy từ nội dung của tag.
-          git fetch --tags --force
-          git tag -l --format='%(contents:body)' "$TAG" > ghi_chu.md
-          printf '\nTải DauXe.exe rồi nhấp đúp. Chạy trên Windows x64, không cần cài Python.\n' >> ghi_chu.md
           # Release có thể đã được tạo sẵn trên trang GitHub, khi đó chỉ cần tải tệp lên.
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Dấu Xe $TAG" --notes-file ghi_chu.md
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Dấu Xe $TAG" --notes "Tải DauXe.exe rồi nhấp đúp. Chạy trên Windows x64, không cần cài Python."
           gh release upload "$TAG" dist/DauXe.exe --clobber
         env:
           GH_TOKEN: ${{ github.token }}

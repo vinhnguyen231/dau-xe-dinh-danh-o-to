@@ -21,7 +21,10 @@ CACH_TIM = {
     "phan_cap": "Hierarchical",
 }
 
-XE_MAU = (("Xe công tác", 3), ("Xe tuyến 1", 9), ("Xe trình diễn", 17), ("Xe giao hàng", 25), ("Xe cứu hộ", 3))
+LOAI_XE = {"con": "Xe con", "suv": "SUV 7 chỗ", "ban_tai": "Bán tải", "tai": "Xe tải", "khach": "Xe khách",
+           "sieu": "Siêu xe"}
+XE_MAU = (("Xe công tác", "con", 3), ("Xe tuyến 1", "khach", 9), ("Xe trình diễn", "sieu", 17),
+          ("Xe giao hàng", "tai", 25), ("Xe cứu hộ", "ban_tai", 3))
 
 
 class LoiThaoTac(ValueError):
@@ -95,8 +98,8 @@ class Mang:
         self.thu_muc = {GOC: {}, VUNG_A: {}, VUNG_B: {}}  # xe -> nhánh con đang chứa xe
         self.xe = {}
         self._so_da_cap = 0
-        for ten, nut in XE_MAU:
-            self.them(ten, nut)
+        for ten, loai, nut in XE_MAU:
+            self.them(ten, loai, nut)
 
     # --- Yêu cầu 1: quản lý ô tô và di chuyển ---
 
@@ -110,15 +113,17 @@ class Mang:
         if n not in NUT:
             raise LoiThaoTac(f"Không có nút {n}")
 
-    def them(self, ten, nut):
+    def them(self, ten, loai, nut):
         self._kiem_nut(nut)
+        if loai not in LOAI_XE:
+            raise LoiThaoTac("Hãy chọn loại xe")
         ten = " ".join(str(ten).split())[:40]
         if not ten:
             raise LoiThaoTac("Hãy đặt tên cho xe")
         ma = f"XE{self._so_da_cap + 1:02d}"
         dia_chi = self.nut[nut].cap_dia_chi(ma)
         self._so_da_cap += 1  # định danh đã cấp thì không cấp lại, kể cả khi xe bị xóa
-        self.xe[ma] = {"ma": ma, "ten": ten, "nut_goc": nut, "khoa": bam(ma), "hanh_trinh": [nut]}
+        self.xe[ma] = {"ma": ma, "ten": ten, "loai": loai, "nut_goc": nut, "khoa": bam(ma), "hanh_trinh": [nut]}
         self._ghi_dia_chi(ma, dia_chi)
         con = nut
         while cha := CHA.get(con):

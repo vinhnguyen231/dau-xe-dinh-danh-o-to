@@ -45,9 +45,10 @@ def kiem_tra():
 
     # Định danh đã xóa không được cấp lại, dữ liệu sai bị từ chối.
     m.xoa("XE05")
-    assert m.them("Xe mới", 9) == "XE06"
+    assert m.them("Xe mới", "con", 9) == "XE06"
     assert bi_tu_choi(m.di_chuyen, "XE01", 3) and bi_tu_choi(m.di_chuyen, "XE01", 4)
-    assert bi_tu_choi(m.tim, "home", "XE05", 3) and bi_tu_choi(m.them, "  ", 3)
+    assert bi_tu_choi(m.tim, "home", "XE05", 3) and bi_tu_choi(m.them, "  ", "con", 3)
+    assert bi_tu_choi(m.them, "Xe lạ", "tàu", 3)
     assert bi_tu_choi(m.tim, "multicast", "XE01", 3, ())
 
     # Sau 3000 thao tác ngẫu nhiên, mọi cách tìm vẫn ra đúng địa chỉ từ mọi nút hỏi.
@@ -60,7 +61,7 @@ def kiem_tra():
             m.xoa(ma)
             continue
         if viec < 0.06:
-            m.them("Xe thử", ngau_nhien.choice(NUT))
+            m.them("Xe thử", "con", ngau_nhien.choice(NUT))
             continue
         hien_tai = m.xe[ma]["hanh_trinh"][-1]
         m.di_chuyen(ma, ngau_nhien.choice([n for n in NUT if n != hien_tai]))

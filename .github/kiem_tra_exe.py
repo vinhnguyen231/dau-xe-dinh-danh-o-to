@@ -26,6 +26,8 @@ try:
     else:
         sys.exit("Ứng dụng không mở được cổng 5020")
     assert "Dấu Xe" in trang
+    for tep in ("/dau_xe.css", "/dau_xe.js"):
+        goi(tep)
     for nut in (9, 17, 25):
         goi("/lenh", {"lam": "di_chuyen", "ma": "XE01", "nut": nut})
     kq = json.loads(goi("/lenh", {"lam": "so_sanh", "ma": "XE01", "nut_hoi": 9, "nhom": [17, 25]}))["ket_qua"]

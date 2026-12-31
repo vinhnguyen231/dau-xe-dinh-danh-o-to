@@ -3,236 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dấu Xe (bản thô)</title>
-<style>
-  /* Bản thô: chỉ đủ để thử chức năng, chưa phải giao diện chính thức. */
-  * { box-sizing:border-box; }
-  body { margin:0; padding:16px; font:15px/1.5 "Segoe UI",system-ui,sans-serif; color:#1d2327; background:#f4f5f6; }
-  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-bottom:12px; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:16px; margin:0 0 8px; } h3 { font-size:15px; margin:0 0 4px; }
-  header p { margin:0; color:#56616a; flex:1; }
-  main { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:12px; align-items:start; }
-  section { background:#fff; border:1px solid #cfd5da; border-radius:6px; padding:12px; margin-bottom:12px; }
-  button,select,input { font:inherit; color:inherit; padding:4px 10px; border:1px solid #8b969f; border-radius:4px; background:#fff; }
-  button { cursor:pointer; } button:hover { background:#eceff1; } .ban button { opacity:.5; cursor:progress; }
-  button.chinh { background:#1d2327; color:#fff; border-color:#1d2327; } button.chinh:hover { background:#3a444c; }
-  :focus-visible { outline:2px solid #0b67c2; outline-offset:2px; }
-  .hang { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:10px; }
-  label { display:inline-flex; align-items:center; gap:6px; }
-  fieldset { border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:4px 12px; } legend { float:left; margin-right:12px; }
-  #nut { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-  .nut { border:2px solid #cfd5da; border-radius:6px; padding:8px; min-height:120px; }
-  .nut.hoi { border-color:#0b67c2; } .nut.lien-he { border-color:#1d2327; background:#eef1f3; } .nut.co-xe { border-color:#1c7a43; background:#e8f5ed; }
-  .nut p { margin:0; font-size:13px; overflow-wrap:anywhere; } .nut small { color:#56616a; }
-  .cuon { overflow-x:auto; } table { border-collapse:collapse; width:100%; }
-  th,td { text-align:left; padding:5px 8px; border-bottom:1px solid #e3e7ea; vertical-align:top; } th { font-weight:600; white-space:nowrap; }
-  td.so { text-align:right; font-variant-numeric:tabular-nums; }
-  .thanh { display:inline-block; height:10px; background:#1d2327; vertical-align:middle; margin-right:8px; }
-  ol,ul { margin:0; padding-left:22px; } #buoc { min-height:48px; } .tra { color:#1c7a43; }
-  #nhat-ky { list-style:none; padding:0; max-height:170px; overflow:auto; font-size:13px; }
-  #bao { min-height:24px; margin:0 0 8px; } #bao.loi { color:#b3261e; }
-  @media (max-width:980px) { main { grid-template-columns:minmax(0,1fr); } #nut { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-</style>
+<title>Dấu Xe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M1 27V12a11 11 0 0 1 22 0v15z' fill='%23fff' stroke='%23333' stroke-width='1.500'/%3E%3Cpath d='M1.500 13V12a10.500 10.500 0 0 1 21 0v1z' fill='%23b9322a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/dau_xe.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Hình xe lấy từ Nhịp Xe -->
+  <symbol id="v-con" viewBox="0 0 92 33">
+    <path fill="currentColor" d="M4 25v-7c0-1.9 1.300-3.500 3.200-3.900L20 11.500 31 4.300C33 3 35.200 2.400 37.500 2.400H54c2.600 0 5 .9 6.900 2.600L69 12l14 2.600c3 .5 5.100 3 5.100 6V25c0 1.100-.9 2-2 2H6c-1.100 0-2-.9-2-2z"/>
+    <path fill="#0b1517" d="M26.500 11.800 34 6.700c1-.7 2.200-1 3.500-1H43v6.100zM46 5.700h8c1.700 0 3.300.6 4.600 1.700l5 4.400H46z"/>
+    <path fill="#fff" opacity=".16" d="M7 17h79c.8 1 1.200 2 1.200 3H5c0-1.200.8-2.300 2-3z"/>
+    <path fill="#0b1517" d="M12.500 27a9.500 9.500 0 0 1 19 0zM60.500 27a9.500 9.500 0 0 1 19 0z"/><circle cx="22" cy="25.5" r="7.5" fill="#050a0b"/><circle cx="22" cy="25.5" r="3.75" fill="#6f8488"/><circle cx="70" cy="25.5" r="7.5" fill="#050a0b"/><circle cx="70" cy="25.5" r="3.75" fill="#6f8488"/>
+  </symbol>
+  <symbol id="v-suv" viewBox="0 0 98 41">
+    <path stroke="#9db3b5" stroke-width="1.600" stroke-linecap="round" d="M28 1.500h33"/>
+    <path fill="currentColor" d="M3 32V20c0-2 1.500-3.600 3.500-3.800L14 15.500 21.500 6C23 4 25 3 27.500 3H62c2.500 0 4.800 1.100 6.300 3L76 15.500l14.500 2.700c3 .6 5 3 5 6V32c0 1.200-.9 2-2 2H5c-1.100 0-2-.8-2-2z"/>
+    <path fill="#0b1517" d="M18.500 15.500 24.600 8c.8-1 1.900-1.500 3.200-1.500H37v9zM40 6.500h12v9H40zM55 6.500h6.500c1.500 0 2.800.7 3.700 1.800l5.700 7.200H55z"/>
+    <path fill="#fff" opacity=".16" d="M5 20.500h88c.6 1 1 2 1 3H4z"/><path fill="#0b1517" opacity=".55" d="M3 30h92.500v2c0 1.200-.9 2-2 2H5c-1.100 0-2-.8-2-2z"/>
+    <path fill="#0b1517" d="M12 34a10.500 10.500 0 0 1 21 0zM65 34a10.500 10.500 0 0 1 21 0z"/><circle cx="22.5" cy="32.5" r="8.5" fill="#050a0b"/><circle cx="22.5" cy="32.5" r="4.25" fill="#6f8488"/><circle cx="75.5" cy="32.5" r="8.5" fill="#050a0b"/><circle cx="75.5" cy="32.5" r="4.25" fill="#6f8488"/>
+  </symbol>
+  <symbol id="v-ban_tai" viewBox="0 0 108 40">
+    <path fill="currentColor" d="M3 31V17c0-1 .8-1.800 1.800-1.800H45L52.500 5.400C53.800 3.800 55.500 3 57.500 3H73c2.200 0 4.200.9 5.600 2.600L86.500 15l13.500 2.400c2.900.5 5 3 5 5.900V31c0 1.100-.9 2-2 2H5c-1.100 0-2-.9-2-2z"/>
+    <path fill="#0b1517" d="M50 15l5.400-7c.6-.8 1.500-1.300 2.500-1.300H65V15zM68 6.700h4.600c1.200 0 2.300.5 3.100 1.400L81.500 15H68z"/>
+    <path fill="#0b1517" opacity=".5" d="M5 17.500h38v3H5z"/><path fill="#fff" opacity=".16" d="M46 20h57c.8 1 1.200 2 1.200 3H46z"/>
+    <path fill="#0b1517" d="M12.500 33a10.500 10.500 0 0 1 21 0zM74.500 33a10.500 10.500 0 0 1 21 0z"/><circle cx="23" cy="31.5" r="8.5" fill="#050a0b"/><circle cx="23" cy="31.5" r="4.25" fill="#6f8488"/><circle cx="85" cy="31.5" r="8.5" fill="#050a0b"/><circle cx="85" cy="31.5" r="4.25" fill="#6f8488"/>
+  </symbol>
+  <symbol id="v-tai" viewBox="0 0 126 53">
+    <path fill="#0b1517" d="M2 37h118v5H2z"/><rect x="2" y="3" width="80" height="35" rx="2" fill="#dde6e5"/>
+    <path fill="currentColor" d="M2 24h80v8H2z"/><path stroke="#a9b9ba" d="M18 4v20M34 4v20M50 4v20M66 4v20" opacity=".7"/>
+    <path fill="currentColor" d="M85 43V13.500c0-2 1.600-3.500 3.500-3.500H103c2.200 0 4.300 1.200 5.400 3.100L116 27l5 2c1.700.7 2.800 2.300 2.800 4.100V41c0 1.100-.9 2-2 2z"/>
+    <path fill="#0b1517" d="M94 14h9c.9 0 1.700.5 2.200 1.300L111.500 27H94z"/><path fill="#fff" opacity=".18" d="M85 31h38.500v3H85z"/>
+    <path fill="#0b1517" d="M95 43a10.500 10.500 0 0 1 21 0z"/><circle cx="16" cy="44.5" r="8.5" fill="#050a0b"/><circle cx="16" cy="44.5" r="4.25" fill="#6f8488"/><circle cx="35" cy="44.5" r="8.5" fill="#050a0b"/><circle cx="35" cy="44.5" r="4.25" fill="#6f8488"/><circle cx="105.5" cy="44.5" r="8.5" fill="#050a0b"/><circle cx="105.5" cy="44.5" r="4.25" fill="#6f8488"/>
+  </symbol>
+  <symbol id="v-khach" viewBox="0 0 140 49">
+    <path fill="currentColor" d="M3 39V8c0-3 2.200-5 5-5h112c6.500 0 12 3.800 13.500 9.500L137 26v13c0 1.700-1.200 3-3 3H6c-1.800 0-3-1.300-3-3z"/>
+    <path fill="#0b1517" d="M7 8.500h19V22H7zM29 8.500h19V22H29zM51 8.500h19V22H51zM73 8.500h19V22H73zM95 8.500h12V36H95zM111 8.500h9c4 0 7 2 8.200 5.500L131 24h-20z"/>
+    <path fill="#fff" opacity=".85" d="M3 27h89v3H3z"/><path fill="#0b1517" opacity=".5" d="M3 38h134v1c0 1.700-1.200 3-3 3H6c-1.800 0-3-1.300-3-3z"/>
+    <path fill="#0b1517" d="M17 42a10.500 10.500 0 0 1 21 0zM108 42a10.500 10.500 0 0 1 21 0z"/><circle cx="27.5" cy="40.5" r="8.5" fill="#050a0b"/><circle cx="27.5" cy="40.5" r="4.25" fill="#6f8488"/><circle cx="118.5" cy="40.5" r="8.5" fill="#050a0b"/><circle cx="118.5" cy="40.5" r="4.25" fill="#6f8488"/>
+  </symbol>
+  <symbol id="v-sieu" viewBox="0 0 106 28">
+    <path fill="#0b1517" d="M2 3.200h15v2.600h-3.500L16 11h-3.500L10 5.800H2z"/>
+    <path fill="currentColor" d="M3 20.500V14c0-1.700 1.100-3.100 2.700-3.500L25 6.800 40 2.400C43.200 1.500 46.500 1 50 1h4.500c4 0 7.800 1.300 11 3.700l7.500 5.500 23 4.200c3.500.7 6 3 7 6.300l.3 1.300c.2 1-.5 1.900-1.500 1.900H5.500C4 23.900 3 22.500 3 20.500z"/>
+    <path fill="#0b1517" d="M36 9.500l8-4.400c2-.6 4-.9 6-.9h4.500c3 0 6 1 8.500 2.800l4 3zM41 14.500l13 1.500-5 5H37z"/>
+    <path fill="#fff" opacity=".2" d="M58 13.500l38 3.500c1.700.3 3 1 4 2L58 15.500z"/><path fill="#0b1517" d="M30 22h45v2H30zM88 21.500h15l.2.800c.2 1-.5 1.700-1.500 1.700H88z"/>
+    <path fill="#0b1517" d="M13 24a10 10 0 0 1 20 0zM75 24a10 10 0 0 1 20 0z"/><circle cx="23" cy="20" r="8" fill="#050a0b"/><circle cx="23" cy="20" r="4" fill="#6f8488"/><circle cx="85" cy="20" r="8" fill="#050a0b"/><circle cx="85" cy="20" r="4" fill="#6f8488"/>
+  </symbol>
+  <symbol id="i-chay" viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></symbol>
+  <symbol id="i-ngung" viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-toi" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-dau" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/></symbol>
+  <symbol id="i-dong" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-cong" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+</svg>
+
 <header>
-  <h1>Dấu Xe</h1>
-  <p>Tìm ô tô theo định danh khi địa chỉ thay đổi. Bản thô, chưa làm giao diện.</p>
-  <button id="dat-lai">Đặt lại dữ liệu mẫu</button>
+  <h1><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M1 27V12a11 11 0 0 1 22 0v15z" fill="#fff" stroke="#1c262b" stroke-width="1.500"/><path d="M1.750 13V12a10.250 10.250 0 0 1 20.500 0v1z" fill="#b9322a"/></svg>Dấu Xe</h1>
+  <form id="cau-hoi">
+    <select id="nut-hoi" aria-label="Nút hỏi"></select>
+    <span>tìm</span>
+    <select id="xe-tim" aria-label="Xe cần tìm"></select>
+    <button class="chinh">Tìm xe</button>
+  </form>
+  <button id="kich-ban">Cho xe qua 3 nút rồi tìm</button>
+  <button id="dat-lai" class="nhe">Đặt lại từ đầu</button>
 </header>
-<p id="bao" role="status"></p>
+
 <main>
-  <div>
-    <section><h2>Các nút mạng</h2><div id="nut"></div></section>
-    <section>
-      <h2>Ô tô</h2>
-      <div class="cuon"><table><thead><tr><th>Định danh</th><th>Tên</th><th>Địa chỉ hiện tại</th><th>Khóa băm</th><th>Hành trình</th><th>Chuyển tới</th><th></th></tr></thead><tbody id="xe"></tbody></table></div>
-      <form id="them" class="hang" style="margin:10px 0 0">
-        <label>Tên xe <input name="ten" required maxlength="40" autocomplete="off"></label>
-        <label>Đăng ký tại <select name="nut" class="ds-nut"></select></label>
-        <button>Thêm xe</button>
-      </form>
-    </section>
-    <section><h2>Nhật ký di chuyển</h2><ul id="nhat-ky"></ul></section>
-  </div>
-  <div>
-    <section>
-      <h2>Tìm xe</h2>
-      <div class="hang">
-        <label>Xe cần tìm <select id="ma"></select></label>
-        <label>Nút hỏi <select id="nut-hoi" class="ds-nut"></select></label>
-        <label>Cách tìm <select id="cach"></select></label>
+  <section id="khung-ban" aria-label="Bản đồ mạng">
+    <p id="loi-ke" role="status"></p>
+    <div id="ban"><svg id="nen" aria-hidden="true"></svg><div id="lop"></div></div>
+  </section>
+
+  <aside id="ben" aria-label="Đội xe và chi tiết nút"></aside>
+
+  <section id="so-sanh" aria-labelledby="tua-lan">
+    <div class="dau-lan"><h2 id="tua-lan">Sáu cách tìm</h2><span>Các nút đã hỏi</span><span class="so">Nút</span><span class="so">Tin</span></div>
+    <div id="lan"></div>
+    <p id="nhan-xet"></p>
+  </section>
+
+  <section id="tung-buoc" aria-labelledby="tua-buoc">
+    <div class="dau-buoc">
+      <h2 id="tua-buoc"></h2>
+      <div id="dieu-khien" role="group" aria-label="Xem từng bước">
+        <button data-lam="dau" title="Xem lại từ đầu" aria-label="Xem lại từ đầu"><svg><use href="#i-dau"/></svg></button>
+        <button data-lam="lui" title="Bước trước" aria-label="Bước trước"><svg><use href="#i-lui"/></svg></button>
+        <button data-lam="chay" title="Chạy" aria-label="Chạy"><svg><use href="#i-chay"/></svg></button>
+        <button data-lam="toi" title="Bước sau" aria-label="Bước sau"><svg><use href="#i-toi"/></svg></button>
       </div>
-      <fieldset id="nhom" class="hang"><legend>Nhóm multicast</legend></fieldset>
-      <div class="hang" style="margin:0">
-        <button id="tim" class="chinh">Tìm</button>
-        <button id="so-sanh">So sánh cả 6 cách</button>
-        <button id="kich-ban">Cho xe qua 3 nút rồi so sánh</button>
-      </div>
-    </section>
-    <section><h2 id="tieu-de-buoc">Quá trình tìm</h2><ol id="buoc"></ol><p id="ket-luan" style="margin:8px 0 0"></p></section>
-    <section id="khung-so-sanh" hidden>
-      <h2>So sánh</h2>
-      <div class="cuon"><table><thead><tr><th>Cách tìm</th><th>Số nút liên hệ</th><th>Số tin</th><th>Kết quả</th><th></th></tr></thead><tbody id="bang"></tbody></table></div>
-      <p style="margin:8px 0 0"><small>Số nút liên hệ không tính nút hỏi. Số tin gồm cả tin trả lời.</small></p>
-    </section>
-    <section><details><summary>Bảng bên trong từng nút và thư mục</summary><div id="bang-nut" class="cuon" style="margin-top:8px"></div></details></section>
-  </div>
+    </div>
+    <p id="mo-ta"></p>
+    <ol id="buoc"></ol>
+  </section>
 </main>
-<script>
-const $ = id => document.getElementById(id);
-const cho = ms => new Promise(xong => setTimeout(xong, ms));
-let tt, lanChieu = 0, dangBan = false;
 
-function the(ten, thuoc_tinh = {}, ...con) {
-  const e = Object.assign(document.createElement(ten), thuoc_tinh);
-  e.append(...con);
-  return e;
-}
-const tenNut = n => typeof n === "number" ? `Nút ${n}` : n;
-
-function bao(chu, loi = false) { $("bao").textContent = chu; $("bao").className = loi ? "loi" : ""; }
-
-async function lenh(lam, them = {}) {
-  let tra;
-  try {
-    tra = await fetch("/lenh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lam, ...them }) });
-  } catch { throw Error("Chương trình đã dừng. Hãy mở lại chay_demo.bat."); }
-  const kq = await tra.json();
-  if (!tra.ok) throw Error(kq.loi);
-  tt = kq.trang_thai;
-  ve();
-  return kq.ket_qua;
-}
-
-// Bỏ qua lần bấm mới khi việc trước chưa xong, để hai việc không chồng lên nhau.
-async function chay(viec) {
-  if (dangBan) return;
-  dangBan = true;
-  document.body.classList.add("ban");
-  bao("");
-  try { await viec(); } catch (loi) { bao(loi.message, true); }
-  dangBan = false;
-  document.body.classList.remove("ban");
-}
-
-function doiLuaChon(o, ds) {
-  const cu = o.value;
-  o.replaceChildren(...ds.map(([gia_tri, chu]) => the("option", { value: gia_tri }, chu)));
-  if (ds.some(([gia_tri]) => String(gia_tri) === cu)) o.value = cu;
-}
-
-function ve() {
-  $("nut").replaceChildren(...tt.nut.map(n => {
-    const xe = Object.entries(n.xe);
-    const o = the("div", { className: "nut" }, the("h3", {}, `Nút ${n.so}`),
-      ...(xe.length ? xe.map(([ma, dc]) => the("p", {}, the("b", {}, ma), " ", dc)) : [the("small", {}, "Chưa có xe")]));
-    o.dataset.nut = n.so;
-    return o;
-  }));
-  $("xe").replaceChildren(...tt.xe.map(x => {
-    const chon = the("select", { ariaLabel: `Chuyển ${x.ma} tới nút` },
-      ...tt.nut.filter(n => n.so !== x.nut).map(n => the("option", { value: n.so }, `Nút ${n.so}`)));
-    return the("tr", {}, the("td", {}, the("b", {}, x.ma)), the("td", {}, x.ten), the("td", {}, x.dia_chi), the("td", {}, String(x.khoa)),
-      the("td", {}, x.hanh_trinh.length > 6 ? `${x.nut_goc} → … → ${x.hanh_trinh.slice(-4).join(" → ")}` : x.hanh_trinh.join(" → ")),
-      the("td", {}, chon, " ", the("button", { onclick: () => chay(() => chuyen(x.ma, Number(chon.value))) }, "Chuyển")),
-      the("td", {}, the("button", { ariaLabel: `Xóa ${x.ma}`, onclick: () => chay(async () => { xoaKetQua(); await lenh("xoa", { ma: x.ma }); }) }, "Xóa")));
-  }));
-  $("nhat-ky").replaceChildren(...(tt.nhat_ky.length ? tt.nhat_ky : ["Chưa có xe nào di chuyển"]).map(d => the("li", {}, d)));
-  doiLuaChon($("ma"), tt.xe.map(x => [x.ma, `${x.ma} · ${x.ten}`]));
-  doiLuaChon($("cach"), Object.entries(tt.cach_tim));
-  document.querySelectorAll(".ds-nut").forEach(o => doiLuaChon(o, tt.nut.map(n => [n.so, `Nút ${n.so}`])));
-  if (!$("nhom").querySelector("input"))
-    $("nhom").append(...tt.nut.map((n, i) => the("label", {}, the("input", { type: "checkbox", value: n.so, checked: i > 1 }), `Nút ${n.so}`)));
-  veBangNut();
-}
-
-function veBangNut() {
-  const cap = (bang, chu) => Object.entries(bang).map(([ma, v]) => `${ma} ${chu(v)}`).join("; ") || "trống";
-  const dong = [["Nút", "Con trỏ chuyển tiếp", "Home", "Khóa Chord đang giữ"],
-    ...tt.nut.map(n => [`Nút ${n.so}`, cap(n.con_tro, v => `→ ${v}`), cap(n.home, v => v), cap(n.khoa, v => v)])];
-  const dongThuMuc = [["Thư mục", "Bản ghi"], ...Object.entries(tt.thu_muc).map(([ten, b]) => [ten, cap(b, v => `→ ${tenNut(v)}`)])];
-  $("bang-nut").replaceChildren(...[dong, dongThuMuc].map(ds => the("table", {},
-    ...ds.map((d, i) => the("tr", {}, ...d.map(o => the(i ? "td" : "th", {}, o)))))));
-}
-
-function xoaKetQua() {
-  lanChieu++;
-  $("tieu-de-buoc").textContent = "Quá trình tìm";
-  $("buoc").replaceChildren();
-  $("ket-luan").textContent = "";
-  $("khung-so-sanh").hidden = true;
-}
-
-async function chuyen(ma, nut) {
-  xoaKetQua();
-  const kq = await lenh("di_chuyen", { ma, nut });
-  bao(`${ma} đã sang nút ${nut}, địa chỉ mới ${kq.dia_chi}`);
-}
-
-const thamSo = () => ({ ma: $("ma").value, nut_hoi: Number($("nut-hoi").value),
-  nhom: [...$("nhom").querySelectorAll("input:checked")].map(o => Number(o.value)) });
-
-function danhDau(nut, lop) { document.querySelector(`.nut[data-nut="${nut}"]`)?.classList.add(lop); }
-
-// Hiện lần lượt từng tin. Bấm xem cách khác thì lần chiếu cũ tự dừng.
-async function chieu(kq) {
-  const lan = ++lanChieu;
-  document.querySelectorAll(".nut").forEach(o => o.classList.remove("hoi", "lien-he", "co-xe"));
-  $("tieu-de-buoc").textContent = `Quá trình tìm: ${kq.ten}, nút ${kq.nut_hoi} tìm ${kq.ma}`;
-  $("buoc").replaceChildren();
-  $("ket-luan").textContent = "";
-  danhDau(kq.nut_hoi, "hoi");
-  for (const b of kq.buoc) {
-    $("buoc").append(the("li", { className: b.loai === "tra_loi" ? "tra" : "" }, the("b", {}, `${tenNut(b.tu)} → ${tenNut(b.den)}: `), b.noi_dung));
-    if (b.loai === "hoi") danhDau(b.den, "lien-he");
-    await cho(350);
-    if (lan !== lanChieu) return;
-  }
-  if (kq.dia_chi) danhDau(tt.xe.find(x => x.ma === kq.ma).nut, "co-xe");
-  $("ket-luan").textContent = (kq.dia_chi ? `Tìm được địa chỉ ${kq.dia_chi}. ` : "Không thấy xe trong nhóm. ")
-    + (kq.so_nut ? `Liên hệ ${kq.so_nut} nút, ${kq.so_tin} tin.` : "Nút hỏi có sẵn câu trả lời, không cần liên hệ nút nào.");
-}
-
-function veSoSanh(ds) {
-  const lon = Math.max(...ds.map(k => k.so_nut), 1);
-  $("bang").replaceChildren(...ds.map(k => {
-    const thanh = the("span", { className: "thanh" });
-    thanh.style.width = `${k.so_nut / lon * 90}px`;
-    return the("tr", {}, the("td", {}, k.ten), the("td", {}, thanh, String(k.so_nut)), the("td", { className: "so" }, String(k.so_tin)),
-      the("td", {}, k.dia_chi || "Không thấy trong nhóm"), the("td", {}, the("button", { onclick: () => chieu(k) }, "Xem từng bước")));
-  }));
-  $("khung-so-sanh").hidden = false;
-}
-
-async function soSanh() {
-  const ds = await lenh("so_sanh", thamSo());
-  xoaKetQua();
-  veSoSanh(ds);
-}
-
-$("tim").onclick = () => chay(async () => { const [kq] = await lenh("tim", { ...thamSo(), cach: $("cach").value }); await chieu(kq); });
-$("so-sanh").onclick = () => chay(soSanh);
-$("kich-ban").onclick = () => chay(async () => {
-  xoaKetQua();
-  const { ma } = thamSo(), vong = tt.nut.map(n => n.so);
-  const dau = vong.indexOf(tt.xe.find(x => x.ma === ma)?.nut);
-  for (let i = 1; i <= 3; i++) {
-    await chuyen(ma, vong[(dau + i) % 4]);
-    await cho(700);
-  }
-  await soSanh();
-  bao(`${ma} đã đi qua 3 nút. Bấm "Xem từng bước" để xem đường đi của mỗi cách tìm.`);
-});
-$("dat-lai").onclick = () => chay(async () => { xoaKetQua(); await lenh("dat_lai"); });
-$("them").onsubmit = su_kien => {
-  su_kien.preventDefault();
-  const f = su_kien.target;
-  chay(async () => { await lenh("them", { ten: f.ten.value, nut: Number(f.nut.value) }); f.ten.value = ""; });
-};
-
-new EventSource("/dang-mo");
-fetch("/api/trang-thai").then(t => t.json()).then(d => { tt = d; ve(); $("nut-hoi").value = 9; });
-</script>
+<dialog id="hop-them" aria-labelledby="tua-them">
+  <form method="dialog">
+    <h2 id="tua-them">Thêm xe</h2>
+    <label class="o-ten">Tên xe<input name="ten" required maxlength="40" autocomplete="off" placeholder="Ví dụ: Xe đưa đón"></label>
+    <fieldset><legend>Loại xe</legend><div id="chon-loai"></div></fieldset>
+    <fieldset><legend>Đăng ký tại</legend><div id="chon-nut"></div></fieldset>
+    <p class="chu-phu">Nơi đăng ký là nút gốc của xe. Định danh được cấp tự động và không cấp lại.</p>
+    <div class="nut-hop"><button type="button" data-dong>Để sau</button><button class="chinh">Thêm xe</button></div>
+  </form>
+</dialog>
+<dialog id="hop-xoa" aria-labelledby="tua-xoa">
+  <form method="dialog">
+    <h2 id="tua-xoa"></h2>
+    <p>Xe biến mất khỏi mọi bảng. Định danh này sẽ không cấp cho xe khác.</p>
+    <div class="nut-hop"><button type="button" data-dong>Giữ lại</button><button class="nguy">Xóa xe</button></div>
+  </form>
+</dialog>
+<script src="/dau_xe.js"></script>
 </body>
 </html>

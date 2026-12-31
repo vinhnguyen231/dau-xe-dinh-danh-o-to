@@ -2,7 +2,7 @@
 
 Mô phỏng 4 nút mạng (3, 9, 17, 25) và các ô tô di chuyển giữa chúng. Mỗi ô tô có định danh cố định, còn địa chỉ đổi theo nút. Chương trình tìm địa chỉ hiện tại bằng nhiều cách rồi so sánh số nút phải liên hệ. Bài thực hành 04: Định danh.
 
-Đây là bản thô: đủ chức năng, chưa làm giao diện.
+![Giao diện Dấu Xe: nút 9 tìm XE01 bằng con trỏ chuyển tiếp, bên dưới là kết quả của sáu cách tìm](anh/giao_dien.png)
 
 ## Cách 1: tải bản .exe (Windows x64)
 
@@ -16,17 +16,33 @@ Cần Python 3.10 trở lên, không cần cài thêm thư viện. Nhấp đúp 
 
 Chạy kiểm tra và thực nghiệm: `py thu_nghiem.py`. Số liệu được ghi vào `ket_qua_thu_nghiem.md`.
 
+## Sử dụng
+
+Đường vành đai trên bản đồ cũng là vòng băm Chord: vị trí 0 ở giữa cạnh trên, tăng theo chiều kim đồng hồ. Mỗi cột cây số là một nút mạng. Xe chạy trên đường, tin nhắn đi bên trong vòng.
+
+| Muốn làm gì | Bấm vào đâu |
+|---|---|
+| Chuyển xe sang nút khác | Chọn xe, bấm số nút ở mục **Chuyển tới** |
+| Tìm một xe | Chọn nút hỏi và xe ở đầu trang, bấm **Tìm xe**. Cả sáu cách cùng chạy |
+| Xem đường đi của một cách tìm | Bấm vào tên cách tìm đó |
+| Dừng, đi từng bước để giải thích | Các nút ở góc phải mục từng bước |
+| Xem bảng bên trong một nút hoặc thư mục | Bấm vào cột cây số hoặc thư mục trên bản đồ |
+| Đổi nhóm multicast | Các số cạnh tên **Multicast** |
+| Chạy kịch bản của yêu cầu 3 | **Cho xe qua 3 nút rồi tìm** |
+
+Trong sáu làn, ô viền xám là lần chuyển qua chính nút hỏi nên không tính. Broadcast và Multicast gửi mọi câu hỏi cùng lúc nên chỉ tốn một bước.
+
 ## Yêu cầu đề bài nằm ở đâu
 
 | Yêu cầu | Trên trang | Trong `dinh_danh.py` |
 |---|---|---|
-| 1. Quản lý, di chuyển, cập nhật địa chỉ | Bảng **Ô tô**, **Nhật ký di chuyển** | `them`, `xoa`, `di_chuyen` |
-| 2. Broadcast, Multicast | **Tìm xe** | `_phat` |
-| 2. Forwarding Pointers | **Tìm xe** | `_tim_con_tro` |
-| 2. Home-based | **Tìm xe** | `_tim_home` |
-| 2. DHT – Chord, chỉ dùng successor | **Tìm xe** | `_tim_chord` |
-| 2. Hierarchical | **Tìm xe** | `_tim_phan_cap` |
-| 3. Đi qua 3 nút, hiện quá trình, so sánh | **Cho xe qua 3 nút rồi so sánh** | `so_sanh` |
+| 1. Quản lý, di chuyển, cập nhật địa chỉ | **Đội xe**, **Chuyển tới**, **Nhật ký** | `them`, `xoa`, `di_chuyen` |
+| 2. Broadcast, Multicast | Làn cùng tên | `_phat` |
+| 2. Forwarding Pointers | Làn cùng tên | `_tim_con_tro` |
+| 2. Home-based | Làn cùng tên | `_tim_home` |
+| 2. DHT – Chord, chỉ dùng successor | Làn cùng tên | `_tim_chord` |
+| 2. Hierarchical | Làn cùng tên | `_tim_phan_cap` |
+| 3. Đi qua 3 nút, hiện quá trình, so sánh | **Cho xe qua 3 nút rồi tìm** | `so_sanh` |
 
 ## Quy ước
 

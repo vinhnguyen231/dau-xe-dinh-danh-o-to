@@ -11,11 +11,13 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from dinh_danh import CACH_TIM, LoiThaoTac, Mang
+from dinh_danh import CACH_TIM, LOAI_XE, LoiThaoTac, Mang
 
 HOST, CONG = "127.0.0.1", 5020
 DIA_CHI = f"http://{HOST}:{CONG}"
-TRANG = Path(__file__).resolve().parent / "web" / "dau_xe.html"
+THU_MUC_WEB = Path(__file__).resolve().parent / "web"
+TRANG = {"/": ("dau_xe.html", "text/html"), "/dau_xe.css": ("dau_xe.css", "text/css"),
+         "/dau_xe.js": ("dau_xe.js", "text/javascript")}
 
 
 class UngDung:
@@ -33,13 +35,13 @@ class UngDung:
         self.nhat_ky.appendleft(f"{time.strftime('%H:%M:%S')}  {noi_dung}")
 
     def anh_chup(self):
-        return {**self.mang.anh_chup(), "nhat_ky": list(self.nhat_ky), "cach_tim": CACH_TIM}
+        return {**self.mang.anh_chup(), "nhat_ky": list(self.nhat_ky), "cach_tim": CACH_TIM, "loai_xe": LOAI_XE}
 
     def lam(self, yc):
         viec, ket_qua = yc["lam"], None
         with self.khoa:
             if viec == "them":
-                ma = self.mang.them(yc["ten"], yc["nut"])
+                ma = self.mang.them(yc["ten"], yc["loai"], yc["nut"])
                 self.ghi(f"Thêm {ma} ({self.mang.xe[ma]['ten']}) tại nút {yc['nut']}")
             elif viec == "xoa":
                 self.mang.xoa(yc["ma"])
@@ -94,8 +96,9 @@ class XuLy(BaseHTTPRequestHandler):
         ung_dung = self.server.ung_dung
         if not self._dung_host():
             return
-        if self.path == "/":
-            self._tra("text/html", TRANG.read_bytes())
+        if self.path in TRANG:
+            tep, kieu = TRANG[self.path]
+            self._tra(kieu, (THU_MUC_WEB / tep).read_bytes())
         elif self.path == "/api/trang-thai":
             with ung_dung.khoa:
                 du_lieu = json.dumps(ung_dung.anh_chup(), ensure_ascii=False).encode()
