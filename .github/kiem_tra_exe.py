@@ -26,7 +26,7 @@ try:
     else:
         sys.exit("Ứng dụng không mở được cổng 5020")
     assert "Dấu Xe" in trang
-    for tep in ("/dau_xe.css", "/dau_xe.js"):
+    for tep in ("/dau_xe.css", "/dau_xe.js", "/canh.js"):
         goi(tep)
     for nut in (9, 17, 25):
         goi("/lenh", {"lam": "di_chuyen", "ma": "XE01", "nut": nut})

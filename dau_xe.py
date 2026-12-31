@@ -13,11 +13,10 @@ from pathlib import Path
 
 from dinh_danh import CACH_TIM, LOAI_XE, LoiThaoTac, Mang
 
-HOST, CONG = "127.0.0.1", 5020
-DIA_CHI = f"http://{HOST}:{CONG}"
+HOST, CAC_CONG = "127.0.0.1", range(5020, 5040)
 THU_MUC_WEB = Path(__file__).resolve().parent / "web"
 TRANG = {"/": ("dau_xe.html", "text/html"), "/dau_xe.css": ("dau_xe.css", "text/css"),
-         "/dau_xe.js": ("dau_xe.js", "text/javascript")}
+         "/dau_xe.js": ("dau_xe.js", "text/javascript"), "/canh.js": ("canh.js", "text/javascript")}
 
 
 class UngDung:
@@ -77,7 +76,8 @@ class XuLy(BaseHTTPRequestHandler):
 
     def _dung_host(self):
         # Chặn trang web khác trỏ tên miền về 127.0.0.1 để điều khiển chương trình.
-        if self.headers.get("Host") in (f"{HOST}:{CONG}", f"localhost:{CONG}"):
+        cong = self.server.server_port
+        if self.headers.get("Host") in (f"{HOST}:{cong}", f"localhost:{cong}"):
             return True
         self.send_error(403)
         return False
@@ -140,16 +140,22 @@ class MayChu(ThreadingHTTPServer):
     daemon_threads = True
 
 
+def mo_may_chu():
+    """Dùng cổng trống đầu tiên, để bản mới vẫn mở được khi bản cũ còn đang chạy."""
+    for cong in CAC_CONG:
+        try:
+            return MayChu((HOST, cong), XuLy)
+        except OSError:
+            pass
+    raise SystemExit(f"Các cổng từ {CAC_CONG[0]} đến {CAC_CONG[-1]} đều đang bận")
+
+
 def main():
-    try:
-        may_chu = MayChu((HOST, CONG), XuLy)
-    except OSError:
-        webbrowser.open(DIA_CHI)  # đã chạy sẵn: chỉ mở lại trang
-        return
+    may_chu = mo_may_chu()
     ung_dung = may_chu.ung_dung = UngDung()
     threading.Thread(target=may_chu.serve_forever, daemon=True).start()
     if "--khong-mo-web" not in sys.argv:
-        webbrowser.open(DIA_CHI)
+        webbrowser.open(f"http://{HOST}:{may_chu.server_port}")
     try:
         ung_dung.tu_thoat()
     except KeyboardInterrupt:

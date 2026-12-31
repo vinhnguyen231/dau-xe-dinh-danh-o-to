@@ -1,58 +1,78 @@
 "use strict";
-const $ = (s, goc = document) => goc.querySelector(s);
-const cho = (ms) => new Promise((xong) => setTimeout(xong, ms));
-const itDong = matchMedia("(prefers-reduced-motion: reduce)");
-const KICH_HINH = { con: [92, 33], suv: [98, 41], ban_tai: [108, 40], tai: [126, 53], khach: [140, 49], sieu: [106, 28] };
-const MAU_XE = ["#1f9484", "#c98f12", "#6a66b3", "#d06a26", "#be5880", "#74862a", "#2b86b5", "#8a6a4f"];
-const MO_TA = {
-  broadcast: "Hỏi mọi nút cùng một lúc. Nút đang giữ xe trả lời.",
-  multicast: "Chỉ hỏi các nút trong nhóm. Xe ở ngoài nhóm thì không tìm thấy.",
-  con_tro: "Đến nơi xe đăng ký, rồi lần theo con trỏ xe để lại ở từng nút.",
-  home: "Hỏi nút gốc. Xe đi đâu cũng báo địa chỉ mới về đó.",
-  chord: "Đi theo successor quanh vòng tới nút giữ khóa băm của xe.",
-  phan_cap: "Hỏi lên thư mục cấp trên tới khi gặp bản ghi, rồi đi xuống.",
+/* Mỗi cách tìm có tên đời thường, màu riêng và cách giải thích riêng. */
+const CACH = {
+  broadcast: { ten: "Hỏi tất cả", mau: "#5cc8ff", hinh: "i-loa", ta: "Hỏi mọi nút cùng một lúc. Nút nào đang giữ xe thì trả lời." },
+  multicast: { ten: "Hỏi một nhóm", mau: "#3fe0b4", hinh: "i-nhom", ta: "Chỉ hỏi các nút trong nhóm. Đỡ tốn hơn, nhưng xe ở ngoài nhóm thì không thấy." },
+  con_tro: { ten: "Lần theo dấu", mau: "#ffb13d", hinh: "i-dau", ta: "Xe rời nút nào thì để lại một biển chỉ đường. Cứ theo biển mà tìm." },
+  home: { ten: "Hỏi về nhà", mau: "#ff94b4", hinh: "i-nha", ta: "Xe đi đâu cũng báo địa chỉ mới về nhà. Muốn tìm thì hỏi nhà." },
+  chord: { ten: "Tra theo vòng", mau: "#bda4ff", hinh: "i-vong", ta: "Định danh được băm thành một số từ 0 đến 31. Đi quanh vòng tới nút giữ số đó." },
+  phan_cap: { ten: "Hỏi lên cấp trên", mau: "#c5e85c", hinh: "i-cay", ta: "Vùng mình không có xe thì hỏi lên cấp trên, rồi theo chỉ dẫn đi xuống." },
 };
+const LUC = "#6ff0a0";
 
 let tt; // trạng thái máy chủ gửi về
-let kq = []; // kết quả của sáu cách tìm, rỗng khi chưa tìm
-let nhip = 0; // bản đồ đang ở nhịp nào
-let nhipLan = 0; // các làn đã chạy tới nhịp nào, xem lại không làm lùi
-let lanChieu = 0; // tăng lên thì lần chiếu đang chạy tự dừng
+let kq = null; // kết quả của sáu cách tìm, null khi trạng thái đã đổi
+let nhip = 0; // cách đang xem đã chạy tới nhịp nào
+let lan = 0; // tăng lên thì mọi việc đang chiếu tự dừng
 let dangChieu = false;
-let dangBan = false;
-const chon = { ma: "XE01", hoi: 9, cach: "con_tro", nhom: new Set([17, 25]), mo: null };
+let dangTrinhDien = false;
+let dangLai = false;
+const chon = { ma: null, hoi: 9, cach: null, nhom: [17, 25], man: 1, mo: null };
 
 /* ---------- Tiện ích */
-function gan(e, thuocTinh, con) {
-  for (const [k, v] of Object.entries(thuocTinh))
-    if (k.startsWith("on")) e[k] = v;
-    else if (v != null && v !== false) e.setAttribute(k, v === true ? "" : v);
-  e.append(...con.filter((c) => c != null));
-  return e;
-}
-const tao = (ten, thuocTinh = {}, ...con) => gan(document.createElement(ten), thuocTinh, con);
-const ve = (ten, thuocTinh = {}, ...con) => gan(document.createElementNS("http://www.w3.org/2000/svg", ten), thuocTinh, con);
-const tenNut = (n) => (typeof n === "number" ? `Nút ${n}` : n);
 const xeTheoMa = (ma) => tt.xe.find((x) => x.ma === ma);
-const mauXe = (ma) => MAU_XE[(Number(ma.slice(2)) - 1) % MAU_XE.length];
+const nutSo = (n) => tt.nut.find((q) => q.so === n);
+const tenNut = (n) => (typeof n === "number" ? `Nút ${n}` : n.replace("Thư mục ", "").replace(/^./, (c) => c.toUpperCase()));
+const tenNgan = (n) => (typeof n === "number" ? String(n) : tenNut(n).replace("Vùng ", ""));
 const danhSach = (ds) => (ds.length > 1 ? `${ds.slice(0, -1).join(", ")} và ${ds.at(-1)}` : String(ds[0]));
 
-function hinhXe(x, tiLe) {
-  const [w, h] = KICH_HINH[x.loai];
-  return ve("svg", { class: "hinh-xe", viewBox: `0 0 ${w} ${h}`, width: w * tiLe, height: h * tiLe, style: `color:${mauXe(x.ma)}`, "aria-hidden": "true" },
-    ve("use", { href: "#v-" + x.loai }));
+/* Lời thuyết minh: câu cũ trôi lên, câu mới hiện từ dưới. */
+function ke(chu, loi = false) {
+  const khung = $("#loi-ke"), cu = khung.lastElementChild;
+  if (cu?.textContent === chu) return;
+  for (const e of khung.children) {
+    e.classList.add("di");
+    setTimeout(() => e.remove(), 220);
+  }
+  khung.append(tao("p", { class: loi ? "loi" : null }, chu));
 }
 
-function noi(chu, loi = false) {
-  $("#loi-ke").textContent = chu;
-  $("#loi-ke").classList.toggle("loi", loi);
+/* Chữ lật từng ký tự như bảng giờ ở nhà ga. Chỉ ký tự nào đổi mới lật. */
+function latChu(e, chu) {
+  const cu = e.getAttribute("aria-label") ?? "";
+  if (cu === chu) return;
+  e.setAttribute("aria-label", chu);
+  e.replaceChildren(...[...chu].map((c, i) => tao("span", { class: cu && cu[i] !== c ? "lat" : null, style: `--i:${i}`, "aria-hidden": "true" }, c)));
+}
+function demSo(e, so) {
+  if (e.textContent === String(so)) return;
+  e.textContent = so;
+  if (!itDong.matches) e.animate([{ transform: "translateY(-6px) scale(1.25)" }, { transform: "none" }], { duration: 320, easing: NAY });
 }
 
-/* Vẽ lại thay toàn bộ phần tử, nên trả con trỏ bàn phím về đúng nút có cùng data-k. */
-function giuTieuDiem(lam) {
-  const k = document.activeElement?.dataset?.k;
-  lam();
-  if (k && !document.activeElement?.dataset?.k) $(`[data-k="${k}"]`)?.focus({ preventScroll: true });
+/* Khớp danh sách với DOM theo khóa: phần tử cũ trượt tới chỗ mới, phần tử mới hiện dần. */
+function khop(cha, ds, dung, sua) {
+  const cu = new Map([...cha.children].map((e) => [e.dataset.khoa, e])), truoc = new Map([...cu].map(([k, e]) => [k, e.getBoundingClientRect()]));
+  let moi = 0;
+  ds.forEach(([khoa, d], i) => {
+    let e = cu.get(String(khoa));
+    cu.delete(String(khoa));
+    if (!e) {
+      e = dung(d);
+      e.dataset.khoa = khoa;
+      if (!itDong.matches) e.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(moi++, 5) * 45, easing: EM, fill: "backwards" });
+    }
+    sua?.(e, d);
+    if (cha.children[i] !== e) cha.insertBefore(e, cha.children[i] ?? null);
+  });
+  for (const e of cu.values()) e.remove();
+  if (itDong.matches) return;
+  for (const e of cha.children) {
+    const a = truoc.get(e.dataset.khoa);
+    if (!a) continue;
+    const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) + Math.abs(dy) > 1) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 480, easing: EM });
+  }
 }
 
 async function lenh(lam, them = {}) {
@@ -65,477 +85,591 @@ async function lenh(lam, them = {}) {
   const d = await tra.json();
   if (!tra.ok) throw Error(d.loi);
   tt = d.trang_thai;
-  if (!xeTheoMa(chon.ma)) chon.ma = tt.xe[0]?.ma;
+  if (!xeTheoMa(chon.ma)) chon.ma = tt.xe[0]?.ma ?? null;
   return d.ket_qua;
 }
-
-/* Bỏ qua lần bấm mới khi việc trước chưa xong, để hai việc không chồng lên nhau. */
-async function lamViec(viec) {
-  if (dangBan) return;
-  dangBan = true;
-  document.body.classList.add("ban");
+const baoLoi = (viec) => async (...a) => {
   try {
-    await viec();
+    await viec(...a);
   } catch (loi) {
-    noi(loi.message, true);
+    dungMoiViec();
+    ke(loi.message, true);
   }
-  dangBan = false;
-  document.body.classList.remove("ban");
-}
+};
 
-/* ---------- Hình học: vòng băm Chord cũng là đường vành đai */
-let kh = {};
-function doKhung() {
-  const { width: w, height: h } = $("#ban").getBoundingClientRect();
-  const rx = w / 2 - 170, r = Math.min(h / 2 - 68, rx), thang = 2 * (rx - r);
-  kh = { w, h, cx: w / 2, cy: h / 2, rx, r, thang, dai: 2 * thang + 2 * Math.PI * r };
-}
-/* Điểm ở vị trí băm v (0 đến 32) trên vành đai: 0 ở giữa cạnh trên, tăng theo chiều kim đồng hồ.
-   lech dương là ra ngoài vòng, (nx, ny) là hướng ra ngoài. */
-function tren(v, lech = 0) {
-  const { cx, cy, r, thang, dai } = kh, cung = Math.PI * r;
-  let s = (((v % 32) + 32) % 32) / 32 * dai, x = cx, y = cy, nx = 0, ny = -1;
-  if (s < thang / 2) x += s;
-  else if ((s -= thang / 2) < cung) [x, nx, ny] = [cx + thang / 2, Math.sin(s / r), -Math.cos(s / r)];
-  else if ((s -= cung) < thang) [x, ny] = [cx + thang / 2 - s, 1];
-  else if ((s -= thang) < cung) [x, nx, ny] = [cx - thang / 2, -Math.sin(s / r), Math.cos(s / r)];
-  else x -= thang / 2 - (s - cung);
-  return { x: x + nx * (r + lech), y: y + ny * (r + lech), nx, ny };
-}
-function viTri(n) {
-  if (typeof n === "number") return { ...tren(n, -52), rong: 30, cao: 34 };
-  if (n === "Thư mục gốc") return { x: kh.cx, y: kh.cy - 0.42 * kh.r, rong: 50, cao: 22 };
-  // Thư mục vùng đứng giữa hai nút của nó. Vùng A hạ thấp để nhánh lên gốc không cắt qua nút 3.
-  const [a, b, y] = n === "Thư mục vùng A" ? [viTri(3), viTri(9), 0.4] : [viTri(17), viTri(25), 0.1];
-  return { x: (a.x + b.x) / 2 - 20, y: kh.cy + y * kh.r, rong: 50, cao: 22 };
-}
-const noiDiem = (ds) => "M" + ds.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L");
-const ngoaiO = (p, o) => Math.abs(p.x - o.x) > o.rong || Math.abs(p.y - o.y) > o.cao;
-
-/* Đường của một tin: Chord đi dọc vòng, cách khác đi thẳng hơi cong để hai chiều không đè nhau. */
-function duongTin(tu, den, docVong) {
-  const a = viTri(tu), b = viTri(den), ds = [];
-  const quang = (den - tu + 32) % 32;
-  const cong = Math.min(0.12, 44 / Math.hypot(b.x - a.x, b.y - a.y)); // tin đi xa cong ít lại để không chạm cột ở giữa
-  const mx = (a.x + b.x) / 2 - (b.y - a.y) * cong, my = (a.y + b.y) / 2 + (b.x - a.x) * cong;
-  for (let i = 0; i <= 60; i++) {
-    const t = i / 60, u = 1 - t;
-    const p = docVong ? tren(tu + quang * t, -52)
-      : { x: u * u * a.x + 2 * u * t * mx + t * t * b.x, y: u * u * a.y + 2 * u * t * my + t * t * b.y };
-    if (ngoaiO(p, a) && ngoaiO(p, b)) ds.push(p);
+/* ---------- Chuyển màn */
+function doiMan(man) {
+  chon.man = man;
+  document.body.dataset.man = man;
+  for (const e of $$("#cac-man button")) e.setAttribute("aria-pressed", String(Number(e.dataset.man) === man));
+  for (const e of $$("aside .man")) {
+    const la = Number(e.dataset.man) === man;
+    e.style.setProperty("--huong", Math.sign(Number(e.dataset.man) - man));
+    e.classList.toggle("hien", la);
+    e.inert = !la;
   }
-  return ds.length > 1 ? noiDiem(ds) : noiDiem([a, b]);
+  donCanh();
+  veGoiY();
+  $("#dieu-khien").classList.toggle("hien", man === 2 && !!chon.cach);
 }
+const LOI_MAN = {
+  1: "Chọn một xe rồi bấm số nút để cho xe chạy. Định danh giữ nguyên, địa chỉ thì đổi.",
+  2: "Chọn một trong sáu cách. Các nút sẽ tự nói cho bạn biết chúng tìm xe thế nào.",
+  3: "Cho cả sáu cách cùng đi tìm một chiếc xe, xem cách nào phải hỏi ít nút nhất.",
+};
 
-/* ---------- Kết quả tìm */
-/* Broadcast và Multicast gửi mọi câu hỏi cùng lúc nên chỉ tốn một nhịp. */
-function themNhip(k) {
-  const cungLuc = k.cach === "broadcast" || k.cach === "multicast";
-  k.buoc.forEach((b, i) => (b.nhip = !cungLuc ? i + 1 : b.loai === "hoi" ? 1 : 2));
-  k.cuoi = k.buoc.at(-1)?.nhip ?? 0;
-  return k;
+function dungMoiViec() {
+  lan++;
+  dangChieu = dangTrinhDien = false;
+  $("#lop-tin").replaceChildren();
+  veNutTrinhDien();
+  veDieuKhien();
 }
-const dangXem = () => kq.find((k) => k.cach === chon.cach);
-
+function donCanh() {
+  $("#lop-vet").replaceChildren();
+  $("#vet-dat").replaceChildren();
+  noiThoai([]);
+  for (const e of $$("#canh [data-nut]")) e.classList.remove("sang", "thay");
+}
+/* Trạng thái xe đã đổi hoặc câu hỏi đã đổi: kết quả cũ không còn đúng. */
 function xoaKetQua() {
-  lanChieu++;
+  lan++;
   dangChieu = false;
-  kq = [];
-  nhip = nhipLan = 0;
+  $("#lop-tin").replaceChildren();
+  kq = null;
+  nhip = 0;
+  donCanh();
+  veDua([], true);
+  $("#ket-luan").replaceChildren();
 }
 
-/* ---------- Bản đồ */
-function veBan() {
-  if (!kh.w) return;
-  const x = xeTheoMa(chon.ma), k = dangXem(), laChord = chon.cach === "chord";
-  const nen = [ve("defs", {}, ...[["mui", "#0b559c"], ["mui-tra", "#17703f"], ["mui-con", "#7a6a45"]].map(([id, mau]) =>
-    ve("marker", { id, viewBox: "0 0 10 10", refX: 7, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" },
-      ve("path", { d: "M0 0L10 5L0 10z", fill: mau, stroke: "none" }))))];
-  const vong = { x: kh.cx - kh.rx, y: kh.cy - kh.r, width: 2 * kh.rx, height: 2 * kh.r, rx: kh.r };
-  nen.push(ve("rect", { ...vong, class: "duong" }), ve("rect", { ...vong, class: "vach-duong" }));
-
-  // Cấu trúc mà cách tìm đang xem dựa vào.
-  const the = [];
-  const ganThe = (n, chu, lop = "") => the.push([n, chu, lop]);
-  if (x && chon.cach === "con_tro")
-    for (const n of tt.nut) if (n.con_tro[x.ma]) nen.push(ve("path", { class: "con-tro", d: duongTin(n.so, n.con_tro[x.ma]), "marker-end": "url(#mui-con)" }));
-  if (x && chon.cach === "home") ganThe(x.nut_goc, `Gốc của ${x.ma}`);
-  if (x && laChord) {
-    const giu = tt.nut.find((n) => x.ma in n.khoa), rong = (giu.so - giu.truoc + 32) % 32, ds = [];
-    for (let i = 0; i <= 40; i++) ds.push(tren(giu.truoc + (rong * i) / 40, -21));
-    nen.push(ve("path", { class: "cung-khoa", d: noiDiem(ds) }));
-    const p = tren(x.khoa, -21), chu = tren(x.khoa, -44);
-    nen.push(ve("circle", { class: "moc-khoa", cx: p.x, cy: p.y, r: 7 }), ve("text", { x: chu.x, y: chu.y + 4 }, `Khóa ${x.khoa}`));
-    ganThe(giu.so, "Giữ khóa");
-  }
-  if (chon.cach === "phan_cap")
-    for (const [con, cha] of [[3, "Thư mục vùng A"], [9, "Thư mục vùng A"], [17, "Thư mục vùng B"], [25, "Thư mục vùng B"], ["Thư mục vùng A", "Thư mục gốc"], ["Thư mục vùng B", "Thư mục gốc"]]) {
-      const a = viTri(con), b = viTri(cha);
-      nen.push(ve("path", { class: "nhanh", d: noiDiem([a, b]) }));
-    }
-
-  // Dấu của các tin đã gửi.
-  const daGui = k ? k.buoc.filter((b) => b.nhip <= nhip) : [];
-  for (const b of daGui) nen.push(vet(b, laChord));
-  $("#nen").replaceChildren(...nen);
-
-  const lop = [];
-  const lopTrangThai = (n) => (daGui.some((b) => b.loai === "tra_loi" && b.tu === n) ? " tra-loi" : daGui.some((b) => b.loai === "hoi" && b.den === n) && n !== chon.hoi ? " da-hoi" : "") + (chon.mo === n ? " dang-mo" : "");
-  for (const n of tt.nut) {
-    const p = viTri(n.so), q = tren(n.so, 25);
-    lop.push(tao("button", { class: "cot" + lopTrangThai(n.so) + (chon.cach === "multicast" && !chon.nhom.has(n.so) ? " ngoai-nhom" : ""), style: `left:${p.x}px;top:${p.y}px`,
-      "data-nut": n.so, "data-k": "cot" + n.so, "aria-label": `Xem bên trong nút ${n.so}`, "aria-expanded": String(chon.mo === n.so), onclick: () => moNut(n.so) }, String(n.so)));
-    const ma = Object.keys(n.xe), hien = ma.slice(0, 6);
-    lop.push(tao("div", { class: "bai", style: `left:${q.x}px;top:${q.y}px;transform:translate(${(q.nx - 1) * 50}%,${(q.ny - 1) * 50}%);width:${Math.abs(q.nx) > 0.75 ? 146 : Math.min(hien.length + (ma.length > 6), 7) * 74}px` },
-      ...hien.map((m) => tao("button", { class: "o-xe" + (m === chon.ma ? " chon" : ""), "data-xe": m, "data-k": "xe" + m, "aria-pressed": String(m === chon.ma), title: `${xeTheoMa(m).ten}, ${n.xe[m]}`, onclick: () => chonXe(m) }, hinhXe(xeTheoMa(m), 0.4), m)),
-      ma.length > 6 ? tao("span", { class: "ma" }, `+${ma.length - 6}`) : null));
-  }
-  if (chon.cach === "phan_cap")
-    for (const n of Object.keys(tt.thu_muc)) {
-      const p = viTri(n);
-      lop.push(tao("button", { class: "thu-muc" + lopTrangThai(n), style: `left:${p.x}px;top:${p.y}px`, "data-nut": n, "data-k": n, "aria-label": `Xem bên trong ${n.toLowerCase()}`, "aria-expanded": String(chon.mo === n), onclick: () => moNut(n) }, n.replace("Thư mục ", "").replace(/^./, (c) => c.toUpperCase())));
-    }
-  const soThe = {};
-  for (const [n, chu, lopThe] of [[chon.hoi, "Nút hỏi", "hoi"], ...the]) {
-    const p = viTri(n);
-    soThe[n] = (soThe[n] ?? -1) + 1;
-    lop.push(tao("span", { class: "the-nut " + lopThe, style: `left:${p.x}px;top:${p.y + (p.ny > 0.8 ? -54 - soThe[n] * 23 : 31 + soThe[n] * 23)}px` }, chu));
-  }
-  $("#lop").replaceChildren(...lop);
-}
-
-const vet = (b, docVong) => ve("path", { class: "vet" + (b.loai === "tra_loi" ? " tra" : ""), d: duongTin(b.tu, b.den, docVong && b.loai === "hoi"), "marker-end": `url(#mui${b.loai === "tra_loi" ? "-tra" : ""})` });
-
-function khungHinh(ms, moi) {
-  return new Promise((xong) => {
-    let dau;
-    const chay = (luc) => {
-      dau ??= luc;
-      const t = Math.min((luc - dau) / ms, 1);
-      if (moi(t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2) === false || t === 1) xong();
-      else requestAnimationFrame(chay);
-    };
-    requestAnimationFrame(chay);
-  });
-}
-
-/* Một gói tin chạy từ nút này sang nút kia. */
-async function guiTin(b, lan) {
-  if (itDong.matches) return;
-  const duong = vet(b, chon.cach === "chord"), goi = ve("circle", { class: "goi-tin" + (b.loai === "tra_loi" ? " tra" : ""), r: 8 });
-  $("#nen").append(goi);
-  const dai = duong.getTotalLength();
-  await khungHinh(650, (t) => {
-    if (lan !== lanChieu || !goi.isConnected) return false;
-    const p = duong.getPointAtLength(dai * t);
-    goi.setAttribute("cx", p.x);
-    goi.setAttribute("cy", p.y);
-  });
-  goi.remove();
-}
-
-/* Xe chạy theo đường vành đai, chọn chiều ngắn hơn. */
-async function laiXe(ma, tu, den) {
-  const o = $(`.o-xe[data-xe="${ma}"]`);
-  if (!o || itDong.matches) return;
-  const x = xeTheoMa(ma), xe = tao("div", { class: "xe-chay" }, hinhXe(x, 0.5));
-  const xuoi = (den - tu + 32) % 32, quang = xuoi <= 16 ? xuoi : xuoi - 32;
-  o.style.visibility = "hidden";
-  $("#lop").append(xe);
-  let truoc = tren(tu, 44);
-  await khungHinh(700 + Math.abs(quang) * 85, (t) => {
-    if (!xe.isConnected) return false;
-    const p = tren(tu + quang * t, 44 * Math.max(0, 1 - t * 8, 1 - (1 - t) * 8));
-    xe.style.left = p.x + "px";
-    xe.style.top = p.y + "px";
-    if (Math.abs(p.x - truoc.x) > 0.3) xe.firstChild.style.transform = p.x < truoc.x ? "scaleX(-1)" : "";
-    truoc = p;
-  });
-  xe.remove();
-  o.style.visibility = "";
-}
-
-function nhay(ds) {
-  for (const n of ds) {
-    const e = $(`#lop [data-nut="${n}"]`);
-    e?.classList.add("nhay");
-    e?.addEventListener("animationend", () => e.classList.remove("nhay"), { once: true });
-  }
-}
-
-/* ---------- Sáu làn */
-function veLan() {
-  const xong = kq.length && nhipLan >= Math.max(...kq.map((k) => k.cuoi));
-  const itNhat = xong ? Math.min(...kq.filter((k) => k.dia_chi).map((k) => k.so_nut)) : -1;
-  $("#lan").replaceChildren(...Object.entries(tt.cach_tim).map(([cach, ten]) => {
-    const k = kq.find((q) => q.cach === cach), daTinh = new Set(), chip = [];
-    let tin = 0;
-    for (const b of k?.buoc ?? []) {
-      if (b.nhip > nhipLan) break;
-      tin++;
-      if (b.loai === "tra_loi") continue;
-      const tinh = b.den !== k.nut_hoi && !daTinh.has(b.den);
-      if (tinh) daTinh.add(b.den);
-      chip.push(tao("span", tinh ? { class: b.den === "Thư mục gốc" && "chu" } : { class: "bo" + (b.den === "Thư mục gốc" ? " chu" : ""), title: b.den === k.nut_hoi ? "Không tính: đây là nút hỏi" : "Không tính: nút này đã hỏi rồi" }, String(b.den).replace("Thư mục vùng ", "").replace("Thư mục gốc", "Gốc")));
-    }
-    const het = k && nhipLan >= k.cuoi;
-    if (het) chip.push(k.dia_chi ? tao("span", { class: "duoc", role: "img", "aria-label": "Đã có địa chỉ", title: "Đã có địa chỉ" }, "✓") : tao("span", { class: "truot chu" }, "Không thấy"));
-    return tao("div", { class: "lan" + (cach === chon.cach ? " xem" : "") + (het && k.dia_chi && k.so_nut === itNhat ? " it-nhat" : "") },
-      tao("div", { class: "o-ten-lan" }, tao("button", { class: "ten", "data-k": "lan" + cach, "aria-pressed": String(cach === chon.cach), onclick: () => xemCach(cach) }, ten), cach === "multicast" ? nhomMulticast() : null),
-      tao("div", { class: "chip" }, ...chip),
-      tao("span", { class: "so" }, k ? String(daTinh.size) : ""), tao("span", { class: "so tin" }, k ? String(tin) : ""));
-  }));
-  const tim = kq.filter((k) => k.dia_chi), nhieu = Math.max(...tim.map((k) => k.so_nut));
-  const ten = (n) => danhSach(tim.filter((k) => k.so_nut === n).map((k) => k.ten));
-  $("#nhan-xet").textContent = !kq.length ? "Bấm Tìm xe để cả sáu cách cùng chạy." : !xong ? "" :
-    itNhat === nhieu ? `Các cách tìm được xe đều liên hệ ${nhieu} nút.` : `Ít nút nhất: ${ten(itNhat)} (${itNhat}). Nhiều nhất: ${ten(nhieu)} (${nhieu}).`;
-}
-
-const nhomMulticast = () => tao("span", { class: "nhom", role: "group", "aria-label": "Nhóm multicast", title: "Chọn các nút trong nhóm" }, ...tt.nut.map(({ so }) =>
-  tao("button", { "data-k": "nhom" + so, "aria-pressed": String(chon.nhom.has(so)), onclick: () => doiNhom(so) }, String(so))));
-
-/* ---------- Từng bước */
-function veBuoc() {
-  const k = dangXem();
-  $("#tua-buoc").textContent = tt.cach_tim[chon.cach];
-  $("#mo-ta").textContent = MO_TA[chon.cach];
-  $("#dieu-khien").hidden = !k?.buoc.length;
-  const nut = $('[data-lam="chay"]'), chu = dangChieu ? "Tạm dừng" : "Chạy";
-  nut.title = chu;
-  nut.setAttribute("aria-label", chu);
-  $("use", nut).setAttribute("href", dangChieu ? "#i-ngung" : "#i-chay");
-  $("#buoc").replaceChildren(...(k?.buoc ?? []).map((b) => tao("li", { "data-so": b.nhip, class: (b.loai === "tra_loi" ? "tra" : "") + (b.nhip > nhip ? " chua" : b.nhip === nhip ? " dang" : "") },
-    tao("span", {}, tao("b", {}, `${tenNut(b.tu)} → ${tenNut(b.den)} `), b.noi_dung))));
-}
-
-function keBuoc() {
-  const k = dangXem();
-  if (!k) return;
-  const b = k.buoc.filter((q) => q.nhip === nhip);
-  if (nhip >= k.cuoi)
-    noi(`${k.ten}: ${k.dia_chi ? `tìm được ${k.ma} tại ${k.dia_chi}` : `không thấy ${k.ma} trong nhóm`}. ` + (k.so_nut ? `Liên hệ ${k.so_nut} nút, ${k.so_tin} tin.` : `Nút ${k.nut_hoi} có sẵn câu trả lời.`));
-  else if (nhip) noi(`Bước ${nhip}/${k.cuoi}. ` + (b.length > 1 ? `Nút ${k.nut_hoi} hỏi nút ${danhSach(b.map((q) => q.den))} cùng lúc.` : `${tenNut(b[0].tu)} → ${tenNut(b[0].den)}: ${b[0].noi_dung}`));
-}
-
-/* ---------- Cột phải */
-function veBen() {
-  $("#ben").replaceChildren(...(chon.mo == null ? benDoiXe() : benNut(chon.mo)));
-}
-
-function benDoiXe() {
-  return [
-    tao("div", { class: "dau-ben" }, tao("h2", {}, `Đội xe (${tt.xe.length})`), tao("button", { "data-k": "them", onclick: moThem }, bieuTuong("cong"), "Thêm xe")),
-    ...tt.xe.map((x) => {
-      const la = x.ma === chon.ma, ht = x.hanh_trinh;
-      return tao("div", { class: "dong-xe" + (la ? " chon" : "") },
-        tao("button", { "data-k": "dong" + x.ma, "aria-pressed": String(la), onclick: () => chonXe(x.ma) }, hinhXe(x, 0.42),
-          tao("span", {}, tao("span", { class: "ten" }, x.ten), tao("br"), tao("span", { class: "ma" }, `${x.ma}  ${x.dia_chi}`))),
-        la ? tao("div", { class: "chi-tiet" },
-          tao("div", { class: "chuyen", role: "group", "aria-label": `Chuyển ${x.ma} tới nút` }, "Chuyển tới", ...tt.nut.map(({ so }) =>
-            tao("button", { "data-k": "toi" + so, "aria-disabled": so === x.nut ? "true" : null, title: so === x.nut ? "Xe đang ở đây" : null, onclick: () => so !== x.nut && lamViec(() => chuyen(x.ma, so)) }, String(so)))),
-          tao("p", { class: "chu-phu" }, `Đăng ký tại nút ${x.nut_goc}. ` + (ht.length > 1 ? `Đã đi: ${(ht.length > 7 ? ["…", ...ht.slice(-6)] : ht).join(" → ")}` : "Chưa di chuyển.")),
-          tao("button", { class: "nhe xoa", onclick: () => moXoa(x) }, `Xóa ${x.ma}`)) : null);
-    }),
-    tao("details", { id: "nhat-ky", open: tt.nhat_ky.length > 0 }, tao("summary", {}, "Nhật ký"), tao("ul", {}, ...(tt.nhat_ky.length ? tt.nhat_ky : ["Chưa có gì."]).slice(0, 12).map((d) => tao("li", {}, d)))),
-  ];
-}
-
-function benNut(n) {
-  const muc = (tua, giai, bang, chu) => {
-    const ds = Object.entries(bang);
-    return tao("div", { class: "bang" }, tao("h3", {}, tua), tao("p", {}, giai), tao("ul", {}, ...(ds.length ? ds.map(([ma, v]) => tao("li", { class: ma === chon.ma ? "chon" : "" }, tao("b", {}, ma), tao("span", {}, chu(v, ma)))) : [tao("li", { class: "chu-phu" }, "Trống")])));
-  };
-  const y = (v) => v, dau = tao("div", { class: "dau-ben" }, tao("h2", {}, tenNut(n)), tao("button", { "data-k": "dong-nut", onclick: () => moNut(n) }, bieuTuong("dong"), "Đóng"));
-  if (typeof n !== "number") return [dau, muc("Bản ghi", "Mỗi bản ghi chỉ xuống nhánh đang chứa xe.", tt.thu_muc[n], (v) => tenNut(v))];
-  const o = tt.nut.find((q) => q.so === n);
-  return [dau,
-    muc("Xe đang ở đây", "Địa chỉ do nút này cấp.", o.xe, y),
-    muc("Con trỏ chuyển tiếp", "Xe đã rời đi và nơi nó tới.", o.con_tro, (v) => `sang nút ${v}`),
-    muc("Home", "Xe đăng ký ở đây và địa chỉ mới nhất.", o.home, y),
-    muc("Khóa Chord", `Giữ khóa từ ${(o.truoc + 1) % 32} đến ${n}. Successor là nút ${o.sau}.`, o.khoa, (v, ma) => `khóa ${xeTheoMa(ma).khoa}, ${v}`)];
-}
-
-const bieuTuong = (ten) => ve("svg", { "aria-hidden": "true" }, ve("use", { href: "#i-" + ten }));
-
-/* ---------- Vẽ lại tất cả */
+/* ---------- Vẽ lại theo trạng thái */
 function veLai() {
-  giuTieuDiem(() => {
-    const doi = (o, ds, gt) => {
-      o.replaceChildren(...ds.map(([v, chu]) => tao("option", { value: v }, chu)));
-      o.value = gt;
-    };
-    doi($("#nut-hoi"), tt.nut.map((n) => [n.so, `Nút ${n.so}`]), chon.hoi);
-    doi($("#xe-tim"), tt.xe.map((x) => [x.ma, `${x.ma}, ${x.ten}`]), chon.ma);
-    veBan();
-    veLan();
-    veBuoc();
-    veBen();
-  });
+  capNhatXe(tt.xe, chon.ma, chonXe);
+  for (const n of tt.nut) phanTuNut(n.so).classList.toggle("nut-hoi", n.so === chon.hoi && chon.man !== 1);
+  veGoiY();
+  veTheXe();
+  veDoiXe();
+  veCauHoi();
+  veCacCach();
+  veHopNut();
 }
 
-/* ---------- Chiếu từng nhịp */
-async function toiNhip(lan) {
-  const k = dangXem(), tin = k.buoc.filter((b) => b.nhip === nhip + 1);
-  await Promise.all(tin.length && !itDong.matches ? tin.map((b) => guiTin(b, lan)) : [cho(500)]);
-  if (lan !== lanChieu) return false;
-  nhip++;
-  nhipLan = Math.max(nhipLan, nhip);
-  veLai();
-  keBuoc();
-  nhay(tin.map((b) => b.den));
-  return true;
-}
-
-async function chieu(tu, den) {
-  const lan = ++lanChieu;
-  nhip = tu;
-  dangChieu = true;
-  veLai();
-  while (nhip < den) {
-    if (!(await toiNhip(lan))) return;
-    await cho(280);
-    if (lan !== lanChieu) return;
+/* Những dấu vết mà cách tìm đang xem dựa vào: biển chỉ đường, nhà của xe, khóa băm, cây thư mục. */
+function veGoiY() {
+  const x = xeTheoMa(chon.ma), cach = chon.man === 2 ? chon.cach : chon.man === 1 ? "tat" : null, dat = [], bien = [];
+  if (x && (cach === "con_tro" || cach === "tat"))
+    for (const n of tt.nut) {
+      const toi = n.con_tro[x.ma];
+      if (toi) bien.push(["bien" + n.so, { n: n.so, chu: `sang nút ${toi}`, phai: TRAM[toi].x > TRAM[n.so].x, lop: "bien-duong", ben: 1 }]);
+    }
+  if (x && (cach === "home" || cach === "tat")) bien.push(["nha" + x.nut_goc, { n: x.nut_goc, chu: `Nhà ${x.ma}`, lop: "bien-nha", ben: -1 }]);
+  if (x && cach === "chord") {
+    const giu = tt.nut.find((n) => x.ma in n.khoa);
+    for (const n of tt.nut) dat.push(ve("path", { class: "phan-khoa" + (n === giu ? " giu" : ""), d: cung(n.truoc + 0.35, n.so - 0.35, 0.94) }));
+    const p = diem(x.khoa, 0.94);
+    dat.push(ve("g", { class: "moc-khoa", transform: `translate(${p.x} ${p.y})` }, ve("circle", { r: 9 }), ve("rect", { x: -38, y: -42, width: 76, height: 26, rx: 6 }), ve("text", { y: -23 }, `Khóa ${x.khoa}`)));
   }
-  dangChieu = false;
-  keBuoc();
-  veBuoc();
+  $("#mat-dat").replaceChildren(...dat);
+  const con = new Map(bien);
+  for (const e of $$("#vat .bien")) if (!con.has(e.dataset.k) || con.get(e.dataset.k).chu !== e.dataset.chu) e.remove();
+  for (const [k, b] of bien) {
+    if ($(`#vat .bien[data-k="${k}"]`)) continue;
+    const t = TRAM[b.n], s = xaGan(t.y), rong = b.lop === "bien-nha" ? 92 : 104, y = t.y + 4;
+    const e = ve("g", { class: `bien ${b.lop}`, "data-k": k, "data-chu": b.chu, "data-y": y, transform: `translate(${t.x + b.ben * 82 * s} ${y}) scale(${s})` });
+    e.innerHTML = `<g class="moc"><path d="M-2.500 0v-48h5V0z" fill="#7a5340"/><path class="tam" d="${b.lop === "bien-nha" ? `M${-rong / 2}-60L0-78 ${rong / 2}-60v26h${-rong}z` : b.phai ? `M${-rong / 2}-62h${rong - 12}l12 13-12 13h${12 - rong}z` : `M${rong / 2}-62h${12 - rong}l-12 13 12 13h${rong - 12}z`}"/><text y="${b.lop === "bien-nha" ? -41 : -43}"></text></g>`;
+    $("text", e).textContent = b.chu;
+    $("#vat").append(e);
+  }
+  xepLop();
+  const coMay = cach === "phan_cap" || chon.man === 3;
+  $("#troi").classList.toggle("hien", coMay);
+  for (const e of $$("#troi .may")) e.setAttribute("tabindex", coMay ? 0 : -1);
+  for (const n of CAC_NUT) phanTuNut(n).classList.toggle("ngoai", cach === "multicast" && !chon.nhom.includes(n));
 }
 
-function dungChieu() {
-  lanChieu++;
-  dangChieu = false;
+/* ---------- Màn 1: di chuyển */
+function veTheXe() {
+  const x = xeTheoMa(chon.ma);
+  $("#the-xe").classList.toggle("trong", !x);
+  if (!x) return;
+  if ($("#xe-to").dataset.ma !== x.ma) {
+    $("#xe-to").dataset.ma = x.ma;
+    $("#xe-to").replaceChildren(hinhXe(x, 1.35));
+    if (!itDong.matches) $("#xe-to").animate([{ transform: "translateX(-60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: EM });
+  }
+  $("#ten-xe").textContent = x.ten;
+  $("#dinh-danh").textContent = x.ma;
+  latChu($("#dia-chi"), x.dia_chi);
+  khop($("#chuyen"), tt.nut.map((n) => [n.so, n.so]), (so) => tao("button", { onclick: () => chuyenXe(so) }, `Nút ${so}`), (e, so) => {
+    const day = so === x.nut;
+    e.classList.toggle("day", day);
+    e.setAttribute("aria-disabled", String(day));
+    e.title = day ? "Xe đang ở đây" : `Cho ${x.ma} chạy tới nút ${so}`;
+  });
+  const ht = x.hanh_trinh;
+  $("#hanh-trinh").textContent = ht.length > 1 ? `Đã đi qua nút ${(ht.length > 7 ? ["…", ...ht.slice(-6)] : ht).join(" → ")}` : `Đăng ký ở nút ${x.nut_goc}, chưa đi đâu.`;
 }
-
-/* ---------- Việc người dùng làm */
-async function timXe() {
-  if (!chon.ma) throw Error("Chưa có xe nào. Bấm Thêm xe trước.");
-  const ds = await lenh("so_sanh", { ma: chon.ma, nut_hoi: chon.hoi, nhom: [...chon.nhom] });
-  xoaKetQua();
-  kq = ds.map(themNhip);
-  noi(`Nút ${chon.hoi} tìm ${chon.ma}.`);
-  chieu(0, Math.max(...kq.map((k) => k.cuoi)));
+function veDoiXe() {
+  khop($("#doi-xe"), tt.xe.map((x) => [x.ma, x]), (x) => tao("div", { class: "dong-xe" },
+    tao("button", { class: "chon-dong", onclick: () => chonXe(x.ma) }, hinhXe(x, 0.42), tao("span", {}, tao("b", {}, x.ten), tao("small", {}))),
+    tao("button", { class: "nhe xoa", "aria-label": `Xóa ${x.ma}`, title: `Xóa ${x.ma}`, onclick: () => moXoa(x) }, bieuTuong("i-dong"))),
+  (e, x) => {
+    e.classList.toggle("chon", x.ma === chon.ma);
+    $(".chon-dong", e).setAttribute("aria-pressed", String(x.ma === chon.ma));
+    $("small", e).textContent = `${x.ma}, đang ở nút ${x.nut}`;
+  });
 }
 
 async function chuyen(ma, nut) {
-  const tu = xeTheoMa(ma).nut;
+  const x = xeTheoMa(ma), tu = x.nut, cungNut = tt.xe.filter((q) => q.nut === tu);
+  const tuCho = choDau(tu, Math.min(cungNut.indexOf(x), TOI_DA_DAU - 1), cungNut.length);
   xoaKetQua();
   chon.ma = ma;
   const d = await lenh("di_chuyen", { ma, nut });
+  const benDen = tt.xe.filter((q) => q.nut === nut), xeNay = phanTuXe(ma);
+  dangLai = true;
+  document.body.classList.add("dang-lai");
+  xeNay.classList.add("lai");
+  ke(`${ma} rời nút ${tu} và để lại một biển chỉ đường sang nút ${nut}.`);
+  capNhatXe(tt.xe, chon.ma, chonXe);
+  veGoiY();
+  veDoiXe();
+  await laiXe(ma, tu, nut, tuCho, choDau(nut, Math.min(benDen.findIndex((q) => q.ma === ma), TOI_DA_DAU - 1), benDen.length));
+  dangLai = false;
+  document.body.classList.remove("dang-lai");
+  xeNay.classList.remove("lai");
   veLai();
-  noi(`${ma} rời nút ${tu}, sang nút ${nut}.`);
-  await laiXe(ma, tu, nut);
-  const { con_tro, home, chord, phan_cap } = d.cap_nhat;
-  noi(`${ma} có địa chỉ mới ${d.dia_chi}. Đã ghi con trỏ ở nút ${con_tro}, home ở nút ${home}, khóa ở nút ${chord} và ${phan_cap.length} thư mục.`);
-  nhay({ con_tro, home, chord, phan_cap }[chon.cach] ?? [nut]);
+  // Xe tới nơi thì báo địa chỉ mới về nhà và về nút giữ khóa băm.
+  const [nha] = d.cap_nhat.home, [giu] = d.cap_nhat.chord, noiBao = [...new Set([nha, giu])].filter((n) => n !== nut), l = lan;
+  const bao = nha === giu ? (nha === nut ? "Nút này vừa là nhà vừa giữ khóa, nên xe không phải báo đi đâu." : `Xe báo địa chỉ mới về nút ${nha}, vừa là nhà vừa giữ khóa.`)
+    : nha === nut ? `Nhà ở ngay đây, nên xe chỉ báo thêm cho nút ${giu} đang giữ khóa.`
+    : giu === nut ? `Nút này đang giữ khóa, nên xe chỉ báo thêm về nhà ở nút ${nha}.`
+    : `Xe báo địa chỉ mới về nhà ở nút ${nha} và nút ${giu} đang giữ khóa.`;
+  ke(`${ma} vẫn là ${ma}, nhưng địa chỉ đổi thành ${d.dia_chi}. ${bao}`);
+  noiThoai([[nut, `Chào ${ma}! Địa chỉ mới của bạn là ${d.dia_chi}`, "thay"]]);
+  await Promise.all(noiBao.map((n) => guiTin({ tu: nut, den: n, mau: n === nha ? CACH.home.mau : CACH.chord.mau, lech: n === nha ? 0 : 40 }, () => l === lan)));
+  if (l !== lan) return;
+  noiThoai([[nut, `Chào ${ma}! Địa chỉ mới của bạn là ${d.dia_chi}`, "thay"], ...noiBao.map((n) => [n, n === nha ? `Nhà đã ghi địa chỉ mới của ${ma}` : `Đã ghi địa chỉ mới cho khóa ${xeTheoMa(ma).khoa}`])]);
 }
+const chuyenXe = baoLoi(async (so) => {
+  const x = xeTheoMa(chon.ma);
+  if (dangLai || !x || so === x.nut) return;
+  dungMoiViec();
+  if (chon.man !== 1) doiMan(1);
+  await chuyen(x.ma, so);
+});
 
-function doi(lam) {
-  if (dangBan) return;
-  lam();
+function chonXe(ma) {
+  if (dangLai || ma === chon.ma) return;
+  dungMoiViec();
+  chon.ma = ma;
   xoaKetQua();
-  noi("");
   veLai();
+  const x = xeTheoMa(ma);
+  ke(`${x.ten}, định danh ${ma}, đang ở nút ${x.nut} với địa chỉ ${x.dia_chi}.`);
+  chayLaiNeuDangXem();
 }
-const chonXe = (ma) => ma !== chon.ma ? doi(() => (chon.ma = ma)) : null;
 
+/* ---------- Câu hỏi: nút nào đi tìm xe nào */
+function veCauHoi() {
+  for (const cum of $$(".chon-nut")) {
+    const nhieu = cum.dataset.cho === "nhom";
+    khop(cum, tt.nut.map((n) => [n.so, n.so]), (so) => tao("button", { onclick: () => (nhieu ? doiNhom(so) : doiNutHoi(so)) }, String(so)),
+      (e, so) => e.setAttribute("aria-pressed", String(nhieu ? chon.nhom.includes(so) : chon.hoi === so)));
+  }
+  for (const o of $$(".chon-xe")) {
+    o.replaceChildren(...tt.xe.map((x) => tao("option", { value: x.ma }, `${x.ma}, ${x.ten}`)));
+    o.value = chon.ma;
+  }
+}
+function doiNutHoi(so) {
+  if (dangLai || so === chon.hoi) return;
+  dungMoiViec();
+  chon.hoi = so;
+  xoaKetQua();
+  veLai();
+  chayLaiNeuDangXem();
+}
 function doiNhom(so) {
-  if (chon.nhom.has(so) && chon.nhom.size === 1) return noi("Nhóm multicast cần ít nhất một nút.", true);
-  doi(() => {
-    chon.nhom.has(so) ? chon.nhom.delete(so) : chon.nhom.add(so);
-    chon.cach = "multicast";
+  if (dangLai) return;
+  if (chon.nhom.length === 1 && chon.nhom[0] === so) return ke("Nhóm cần ít nhất một nút.", true);
+  dungMoiViec();
+  chon.nhom = CAC_NUT.filter((n) => (n === so) !== chon.nhom.includes(n));
+  xoaKetQua();
+  veLai();
+  chayLaiNeuDangXem();
+}
+const chayLaiNeuDangXem = () => {
+  if (chon.man === 2 && chon.cach) xemCach(chon.cach);
+  else if (chon.man === 3) ke(LOI_MAN[3]);
+};
+
+/* Broadcast và Multicast gửi mọi câu hỏi cùng lúc nên chỉ tốn một nhịp. */
+async function layKetQua() {
+  if (!chon.ma) throw Error("Chưa có xe nào. Bấm Thêm xe ở màn Di chuyển xe.");
+  if (kq) return;
+  const l = lan, ds = await lenh("so_sanh", { ma: chon.ma, nut_hoi: chon.hoi, nhom: chon.nhom });
+  if (l !== lan) return;
+  kq = ds;
+  for (const k of kq) {
+    const cungLuc = k.cach === "broadcast" || k.cach === "multicast";
+    k.buoc.forEach((b, i) => (b.nhip = !cungLuc ? i + 1 : b.loai === "hoi" ? 1 : 2));
+    k.cuoi = k.buoc.at(-1)?.nhip ?? 0;
+  }
+}
+const dangXem = () => kq?.find((k) => k.cach === chon.cach);
+/* Số nút đã hỏi tính tới nhịp n, không kể nút hỏi và nút hỏi lại. */
+const daHoi = (k, n) => new Set(k.buoc.filter((b) => b.loai === "hoi" && b.nhip <= n && b.den !== k.nut_hoi).map((b) => b.den)).size;
+
+/* ---------- Lời của các nút, theo từng cách tìm */
+function phanGiu(n) {
+  const o = nutSo(n);
+  return `${(o.truoc + 1) % 32} đến ${n}`;
+}
+function cauHoi(k) {
+  const khoa = xeTheoMa(k.ma).khoa;
+  return { broadcast: `Ai đang giữ ${k.ma}?`, multicast: `Nhóm mình ai giữ ${k.ma}?`, con_tro: k.nut_hoi === xeTheoMa(k.ma).nut_goc ? `${k.ma} để lại biển ở chỗ tôi, chỉ sang nút ${nutSo(k.nut_hoi).con_tro[k.ma]}` : `${k.ma} còn ở nút ${xeTheoMa(k.ma).nut_goc} không?`, home: `Nhà ơi, ${k.ma} đang ở đâu?`, chord: `Ai giữ khóa ${khoa} của ${k.ma}?`, phan_cap: `Vùng mình có ${k.ma} không?` }[k.cach];
+}
+/* Nút n nói gì khi nhận câu hỏi, và người thuyết minh giải thích thế nào. */
+function traLoi(k, n) {
+  const ma = k.ma, khoa = xeTheoMa(ma).khoa, coXe = typeof n === "number" && ma in nutSo(n).xe;
+  if (k.cach === "home") return [`${ma} đang ở ${k.dia_chi}`, `Nút ${n} là nhà của ${ma}. Xe đi đâu cũng báo về đây, nên chỉ cần hỏi một nơi.`, true];
+  if (k.cach === "chord")
+    return ma in nutSo(n).khoa ? [`Khóa ${khoa} ở chỗ tôi. Xe đang ở ${k.dia_chi}`, `Nút ${n} giữ các khóa từ ${phanGiu(n)}, nên có địa chỉ của ${ma}.`, true]
+      : [`Tôi chỉ giữ khóa ${phanGiu(n)}. Hỏi nút ${nutSo(n).sau} nhé`, `Khóa ${khoa} không thuộc phần của nút ${n}. Chuyển câu hỏi cho nút kế tiếp trên vòng, gọi là successor.`];
+  if (n in tt.thu_muc) {
+    const con = tt.thu_muc[n][ma];
+    return con ? [`${ma} ở ${tenNut(con).replace("Nút", "nút").replace("Vùng", "vùng")}`, `${tenNut(n)} có bản ghi về ${ma}, chỉ xuống ${tenNut(con).replace("Nút", "nút").replace("Vùng", "vùng")}.`]
+      : [`Vùng này không có ${ma}, để tôi hỏi cấp trên`, `${tenNut(n)} không có bản ghi về ${ma}, nên câu hỏi được chuyển lên cấp trên.`];
+  }
+  if (coXe) return [`${ma} đang ở đây!`, `Tới nút ${n} thì gặp ${ma}.`, true];
+  if (k.cach === "con_tro") return [`Đi rồi! Theo biển sang nút ${nutSo(n).con_tro[ma]} nhé`, `${ma} từng ở nút ${n}, đã đi nhưng để lại con trỏ sang nút ${nutSo(n).con_tro[ma]}.`];
+  return ["Không có ở đây"];
+}
+function loiKet(k) {
+  if (!k.dia_chi) return `Không thấy ${k.ma}. Xe đang ở ngoài nhóm được hỏi, nên hỏi ${k.so_nut} nút vẫn không ra.`;
+  if (!k.so_nut) return `Nút ${k.nut_hoi} tự biết câu trả lời: ${k.dia_chi}. Không phải hỏi nút nào.`;
+  return `Tìm được rồi! ${k.ma} ở ${k.dia_chi}. ${CACH[k.cach].ten} phải hỏi ${k.so_nut} nút, tốn ${k.so_tin} tin.`;
+}
+
+/* ---------- Màn 2: xem từng bước */
+function veCacCach() {
+  khop($("#cac-cach"), Object.entries(CACH), (c) => {
+    const cach = Object.keys(CACH).find((q) => CACH[q] === c);
+    return tao("button", { class: "the-cach", style: `--mau:${c.mau}`, onclick: () => xemCach(cach) }, bieuTuong(c.hinh), tao("b", {}, c.ten), tao("small", {}, tt.cach_tim[cach]));
+  }, (e) => e.setAttribute("aria-pressed", String(e.dataset.khoa === chon.cach)));
+  const c = CACH[chon.cach];
+  $("#giai-thich").classList.toggle("hien", !!c);
+  if (!c) return;
+  $("#giai-thich").style.setProperty("--mau", c.mau);
+  $("#mo-ta").textContent = c.ta;
+  $("#nhom").classList.toggle("hien", chon.cach === "multicast");
+}
+function veDieuKhien() {
+  const k = dangXem(), nut = $('[data-lam="chay"]'), chu = dangChieu ? "Tạm dừng" : "Chạy";
+  nut.title = chu;
+  nut.setAttribute("aria-label", chu);
+  $("use", nut).setAttribute("href", dangChieu ? "#i-ngung" : "#i-chay");
+  $("#dieu-khien").classList.toggle("hien", chon.man === 2 && !!chon.cach);
+  khop($("#cham"), Array.from({ length: k?.cuoi ?? 0 }, (_, i) => [i + 1, i + 1]), () => tao("i"), (e, i) => {
+    e.className = i < nhip ? "qua" : i === nhip ? "dang" : "";
   });
 }
 
-function xemCach(cach) {
-  if (dangBan) return;
+/* Dựng đúng khung cảnh sau nhịp n, không cần chạy lại từ đầu. */
+function datNhip(n) {
+  const k = dangXem(), mau = CACH[k.cach].mau, qua = k.buoc.filter((b) => b.nhip <= n), nay = k.buoc.filter((b) => b.nhip === n), het = n >= k.cuoi;
+  nhip = n;
+  const docVong = (b) => k.cach === "chord" && b.loai === "hoi", vet = (ds) => ds.map((b) => vetTin({ ...b, mau: b.loai === "tra_loi" ? LUC : mau, docVong: docVong(b) }));
+  $("#vet-dat").replaceChildren(...vet(qua.filter(docVong))); // vệt chạy trên mặt đất nằm dưới trạm và xe
+  $("#lop-vet").replaceChildren(...vet(qua.filter((b) => !docVong(b))));
+  const daTra = new Set(qua.filter((b) => b.loai === "tra_loi").map((b) => b.tu)), sang = new Set(qua.map((b) => b.den));
+  for (const e of $$("#canh [data-nut]")) {
+    const id = Number(e.dataset.nut) || e.dataset.nut;
+    e.classList.toggle("sang", sang.has(id) || id === k.nut_hoi);
+    e.classList.toggle("thay", daTra.has(id));
+  }
+  const thoai = n === 0 ? [[k.nut_hoi, k.cuoi ? cauHoi(k) : "Tôi biết sẵn rồi!", "hoi"]] : nay.map((b) => (b.loai === "tra_loi" ? [b.den, "Cảm ơn, đã có địa chỉ!", "thay"] : [b.den, traLoi(k, b.den)[0], traLoi(k, b.den)[2] ? "thay" : ""]));
+  noiThoai(thoai);
+  if (het) ke(loiKet(k));
+  else if (n === 0) ke(`${CACH[k.cach].ten}, tên kỹ thuật là ${k.ten}. ${CACH[k.cach].ta}`);
+  else ke(nay.length > 1 ? `Nút ${k.nut_hoi} hỏi nút ${danhSach(nay.map((b) => b.den))} cùng lúc. Nút nào cũng phải xem lại danh sách của mình.` : traLoi(k, nay[0].den)[1] ?? `Nút ${nay[0].den} trả lời.`);
+  demSo($("#so-nut"), daHoi(k, n));
+  demSo($("#so-tin"), qua.length);
+  khop($("#buoc"), qua.map((b, i) => [`${k.cach}${i}`, b]), (b) => tao("li", { class: b.loai === "tra_loi" ? "tra" : null },
+    tao("b", {}, `${tenNgan(b.tu)} → ${tenNgan(b.den)}`), tao("span", {}, b.loai === "tra_loi" ? `Gửi về địa chỉ ${k.dia_chi}` : traLoi(k, b.den)[0])));
+  if (het && k.dia_chi) mungXe(k.ma);
+  veDieuKhien();
+}
+function mungXe(ma) {
+  const e = phanTuXe(ma);
+  if (!e || itDong.matches) return;
+  e.classList.remove("mung");
+  void e.getBoundingClientRect();
+  e.classList.add("mung");
+}
+/* Gửi các tin của nhịp kế tiếp rồi dựng cảnh sau nhịp đó. */
+async function toiNhip(l) {
+  const k = dangXem();
+  await Promise.all(k.buoc.filter((b) => b.nhip === nhip + 1).map((b) => guiTin({ ...b, mau: b.loai === "tra_loi" ? LUC : CACH[k.cach].mau, docVong: k.cach === "chord" && b.loai === "hoi" }, () => l === lan)));
+  if (l !== lan) return false;
+  datNhip(nhip + 1);
+  return true;
+}
+const kipDoc = () => cho(kep(500 + $("#loi-ke").lastElementChild.textContent.length * 17, 1100, 2700));
+
+async function chieu(tuDau = true) {
+  const l = ++lan;
+  $("#lop-tin").replaceChildren();
+  dangChieu = true;
+  datNhip(tuDau ? 0 : nhip);
+  const k = dangXem();
+  while (nhip < k.cuoi) {
+    await kipDoc();
+    if (l !== lan || !(await toiNhip(l))) return false;
+  }
+  dangChieu = false;
+  veDieuKhien();
+  return true;
+}
+const xemCach = baoLoi(async (cach) => {
+  if (dangLai) return;
+  dungMoiViec();
+  if (chon.man !== 2) doiMan(2);
+  await batDauXem(cach);
+});
+async function batDauXem(cach) {
   chon.cach = cach;
-  if (!kq.length) return veLai();
-  chieu(0, Math.max(dangXem().cuoi, nhipLan < Math.max(...kq.map((k) => k.cuoi)) ? Math.max(...kq.map((k) => k.cuoi)) : 0));
+  donCanh();
+  $("#buoc").replaceChildren();
+  veLai();
+  const l = lan;
+  await layKetQua();
+  return l === lan && chieu();
 }
 
+/* ---------- Màn 3: sáu cách cùng chạy */
+function veDua(ds, giu = false) {
+  if (giu && !ds.length) return $("#duong-dua").replaceChildren();
+  khop($("#duong-dua"), ds.map((d) => [d.k.cach, d]), ({ k }) => tao("button", { class: "lan", style: `--mau:${CACH[k.cach].mau}`, title: "Xem lại từng bước", onclick: () => xemCach(k.cach) },
+    bieuTuong(CACH[k.cach].hinh), tao("span", { class: "ten" }, tao("b", {}, CACH[k.cach].ten), tao("small", {}, k.ten)), tao("span", { class: "so" }, "0"), tao("span", { class: "thanh" }), tao("em", {})),
+  (e, { k, n, hang }) => {
+    const ds = [...new Set(k.buoc.filter((b) => b.loai === "hoi" && b.nhip <= n && b.den !== k.nut_hoi).map((b) => b.den))], het = n >= k.cuoi;
+    khop($(".thanh", e), ds.map((d) => [d, d]), (d) => tao("i", {}, tenNgan(d)));
+    demSo($(".so", e), ds.length);
+    e.classList.toggle("xong", het);
+    e.classList.toggle("truot", het && !k.dia_chi);
+    e.classList.toggle("nhat", hang === 1);
+    $("em", e).textContent = !het ? "" : !k.dia_chi ? "Không thấy xe" : hang === 1 ? "Ít nhất" : "";
+  });
+}
+async function dua() {
+  const l = ++lan;
+  donCanh();
+  $("#duong-dua").replaceChildren();
+  $("#ket-luan").replaceChildren();
+  await layKetQua();
+  if (l !== lan) return false;
+  const cuoi = Math.max(...kq.map((k) => k.cuoi));
+  veDua(kq.map((k) => ({ k, n: 0 })));
+  phanTuNut(chon.hoi).classList.add("sang");
+  noiThoai([[chon.hoi, `${chon.ma} đang ở đâu?`, "hoi"]]);
+  ke(`Sáu cách cùng xuất phát từ nút ${chon.hoi}, mỗi cách một màu.`);
+  await cho(1500);
+  for (let n = 1; n <= cuoi && l === lan; n++) {
+    await Promise.all(kq.flatMap((k, i) => k.buoc.filter((b) => b.nhip === n).map((b) => guiTin({ ...b, mau: CACH[k.cach].mau, docVong: k.cach === "chord" && b.loai === "hoi", lech: (i - 2.5) * 15 }, () => l === lan))));
+    if (l !== lan) return false;
+    noiThoai([]);
+    for (const k of kq) for (const b of k.buoc) if (b.nhip === n) phanTuNut(b.den).classList.add("sang");
+    veDua(kq.map((k) => ({ k, n })));
+    const xong = kq.filter((k) => k.cuoi === n).map((k) => CACH[k.cach].ten);
+    ke(xong.length ? `Bước ${n}: ${danhSach(xong)} đã xong.` : `Bước ${n}: các cách còn lại vẫn đang đi hỏi.`);
+    await cho(1000);
+  }
+  if (l !== lan) return false;
+  const diemSo = (k) => (k.dia_chi ? k.so_nut : 99), xep = [...kq].sort((a, b) => diemSo(a) - diemSo(b)), it = diemSo(xep[0]);
+  veDua(xep.map((k) => ({ k, n: cuoi, hang: diemSo(k) === it ? 1 : 2 })));
+  const tim = xep.filter((k) => k.dia_chi), nhieu = tim.at(-1).so_nut, ten = (n) => danhSach(tim.filter((k) => k.so_nut === n).map((k) => CACH[k.cach].ten));
+  ke(it === nhieu ? `Lần này các cách tìm được xe đều hỏi ${it} nút.` : `${ten(it)} hỏi ít nhất, chỉ ${it} nút. ${ten(nhieu)} hỏi nhiều nhất, ${nhieu} nút.`);
+  const buoc = xeTheoMa(chon.ma).hanh_trinh.length - 1;
+  $("#ket-luan").replaceChildren(tao("p", {}, buoc ? `${chon.ma} đã chuyển nút ${buoc} lần. Xe càng sang nhiều nút mới, Lần theo dấu càng phải hỏi nhiều. Hỏi về nhà thì luôn chỉ hỏi một nơi.` : `${chon.ma} chưa đi đâu nên Lần theo dấu còn ngắn. Cho xe chạy vài nút rồi so sánh lại.`), tao("p", { class: "chu-phu" }, "Bấm vào một dòng để xem lại từng bước."));
+  mungXe(chon.ma);
+  phaoHoa();
+  return true;
+}
+$("#n-dua").onclick = baoLoi(async () => {
+  if (dangLai) return;
+  dungMoiViec();
+  await dua();
+});
+
+/* ---------- Trình diễn trọn bài */
+function veNutTrinhDien() {
+  const e = $("#trinh-dien");
+  $("span", e).textContent = dangTrinhDien ? "Dừng" : "Trình diễn";
+  $("use", e).setAttribute("href", dangTrinhDien ? "#i-ngung" : "#i-chay");
+  document.body.classList.toggle("trinh-dien", dangTrinhDien);
+}
+$("#trinh-dien").onclick = baoLoi(async () => {
+  if (dangTrinhDien) {
+    dungMoiViec();
+    return ke("Đã dừng trình diễn. Bạn có thể tự bấm tiếp từ đây.");
+  }
+  if (dangLai) return;
+  if (!chon.ma) throw Error("Chưa có xe nào. Bấm Thêm xe trước.");
+  dungMoiViec();
+  dangTrinhDien = true;
+  veNutTrinhDien();
+  const con = () => dangTrinhDien;
+  doiMan(1);
+  const dau = CAC_NUT.indexOf(xeTheoMa(chon.ma).nut);
+  for (let i = 1; i <= 3 && con(); i++) {
+    await chuyen(chon.ma, CAC_NUT[(dau + i) % 4]);
+    if (con()) await cho(1500);
+  }
+  if (con()) doiMan(2);
+  for (const cach of Object.keys(CACH)) {
+    if (!con() || !(await batDauXem(cach))) return;
+    await cho(2300);
+  }
+  if (!con()) return;
+  doiMan(3);
+  if (await dua()) {
+    dangTrinhDien = false;
+    veNutTrinhDien();
+  }
+});
+
+/* ---------- Bên trong một nút */
 function moNut(n) {
   chon.mo = chon.mo === n ? null : n;
-  veLai();
+  veHopNut();
+  if (chon.mo != null) $("#hop-nut button")?.focus({ preventScroll: true });
 }
-
-$("#cau-hoi").onsubmit = (e) => {
+function veHopNut() {
+  const hop = $("#hop-nut"), n = chon.mo;
+  for (const e of $$("#canh [data-nut]")) e.classList.toggle("dang-mo", e.dataset.nut === String(n));
+  hop.dataset.mo = n == null ? 0 : 1;
+  hop.inert = n == null;
+  if (n == null) return;
+  const x = xeTheoMa(chon.ma);
+  const muc = (tua, giai, bang, chu) => tao("div", { class: "muc" }, tao("h3", {}, tua), tao("p", {}, giai), tao("ul", {}, ...(Object.keys(bang).length ? Object.entries(bang).map(([ma, v]) => tao("li", { class: ma === chon.ma ? "chon" : null }, tao("b", {}, ma), tao("span", {}, chu(v, ma)))) : [tao("li", { class: "trong" }, "Chưa có")])));
+  const than = typeof n !== "number" ? [muc("Bản ghi", "Mỗi bản ghi chỉ xuống nơi đang chứa xe.", tt.thu_muc[n], (v) => tenNut(v))] : [
+    x && x.nut !== n ? tao("button", { class: "chinh", onclick: () => { moNut(n); chuyenXe(n); } }, `Cho ${x.ma} chạy tới đây`) : null,
+    muc("Xe đang đậu", "Địa chỉ do nút này cấp.", nutSo(n).xe, (v) => v),
+    muc("Biển chỉ đường", "Con trỏ chuyển tiếp mà xe để lại khi rời đi.", nutSo(n).con_tro, (v) => `sang nút ${v}`),
+    muc("Xe có nhà ở đây", "Home: địa chỉ mới nhất mà xe báo về.", nutSo(n).home, (v) => v),
+    muc("Khóa băm đang giữ", `Chord: nút này giữ khóa từ ${phanGiu(n)}.`, nutSo(n).khoa, (v, ma) => `khóa ${xeTheoMa(ma).khoa}, ${v}`)];
+  hop.replaceChildren(tao("div", { class: "tua" }, tao("h2", {}, `Bên trong ${tenNut(n).replace("Nút", "nút").replace("Vùng", "vùng").replace("Gốc", "gốc")}`), tao("button", { class: "nhe", "aria-label": "Đóng", onclick: () => moNut(n) }, bieuTuong("i-dong"))), ...than.filter(Boolean));
+  const o = phanTuNut(n).getBoundingClientRect(), k = $("#san-khau").getBoundingClientRect(), phai = o.left + o.width / 2 < k.left + k.width / 2;
+  hop.style.left = phai ? `${Math.min(o.right - k.left + 10, k.width - 316)}px` : `${Math.max(o.left - k.left - 310, 8)}px`;
+  hop.style.transformOrigin = `${phai ? "left" : "right"} ${kep(o.top + o.height / 2 - k.top - 12, 20, k.height - 40)}px`;
+}
+$("#canh").addEventListener("click", (e) => {
+  const g = e.target.closest("[data-nut]");
+  if (g) moNut(Number(g.dataset.nut) || g.dataset.nut);
+  else if (chon.mo != null) moNut(chon.mo);
+});
+$("#canh").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const g = e.target.closest('[role="button"]');
+  if (!g) return;
   e.preventDefault();
-  lamViec(timXe);
-};
-$("#nut-hoi").onchange = (e) => doi(() => (chon.hoi = Number(e.target.value)));
-$("#xe-tim").onchange = (e) => doi(() => (chon.ma = e.target.value));
-$("#kich-ban").onclick = () => lamViec(async () => {
-  if (!chon.ma) throw Error("Chưa có xe nào. Bấm Thêm xe trước.");
-  const vong = tt.nut.map((n) => n.so), dau = vong.indexOf(xeTheoMa(chon.ma).nut);
-  for (let i = 1; i <= 3; i++) {
-    await chuyen(chon.ma, vong[(dau + i) % 4]);
-    await cho(900);
-  }
-  await timXe();
+  g.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 });
-$("#dat-lai").onclick = () => lamViec(async () => {
-  await lenh("dat_lai");
-  Object.assign(chon, { ma: "XE01", hoi: 9, mo: null });
-  xoaKetQua();
-  noi("Đã đặt lại năm xe mẫu.");
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || chon.mo == null) return;
+  const g = phanTuNut(chon.mo);
+  moNut(chon.mo);
+  g.focus({ preventScroll: true });
+});
+
+/* ---------- Nút bấm */
+$("#cac-man").onclick = (e) => {
+  const man = Number(e.target.closest("button")?.dataset.man);
+  if (!man || man === chon.man || dangLai) return;
+  dungMoiViec();
+  doiMan(man);
   veLai();
-});
+  ke(LOI_MAN[man]);
+  if (man === 2 && chon.cach) xemCach(chon.cach);
+};
 $("#dieu-khien").onclick = (e) => {
   const lam = e.target.closest("button")?.dataset.lam, k = dangXem();
   if (!lam || !k) return;
-  if (lam === "chay" && dangChieu) {
-    dungChieu();
-    return veLai();
-  }
-  const tiep = nhip < k.cuoi ? nhip : 0;
-  if (lam === "chay" || lam === "dau") return chieu(lam === "dau" ? 0 : tiep, k.cuoi);
-  dungChieu();
-  if (lam === "toi") return nhip < k.cuoi && toiNhip(lanChieu);
-  nhip = Math.max(0, Math.min(nhip, k.cuoi) - 1);
-  veLai();
-  nhip ? keBuoc() : noi(`Nút ${k.nut_hoi} tìm ${k.ma}.`);
+  const dangChay = dangChieu;
+  dungMoiViec();
+  if (lam === "dau") chieu();
+  else if (lam === "chay") {
+    if (!dangChay) chieu(nhip >= k.cuoi);
+  } else if (lam === "toi") {
+    if (nhip < k.cuoi) toiNhip(lan);
+  } else datNhip(Math.max(0, nhip - 1));
 };
+$("#toc-do").onclick = (e) => {
+  tocDo = { 1: 2, 2: 0.5, 0.5: 1 }[tocDo];
+  e.currentTarget.textContent = `${String(tocDo).replace(".", ",")}×`;
+  e.currentTarget.setAttribute("aria-label", `Tốc độ ${String(tocDo).replace(".", ",")} lần`);
+};
+for (const o of $$(".chon-xe")) o.onchange = () => {
+  const ma = o.value;
+  if (dangLai) return veCauHoi();
+  chonXe(ma);
+};
+$("#dat-lai").onclick = baoLoi(async () => {
+  if (dangLai) return;
+  dungMoiViec();
+  await lenh("dat_lai");
+  Object.assign(chon, { ma: tt.xe[0].ma, hoi: 9, nhom: [17, 25], mo: null });
+  xoaKetQua();
+  if (chon.man !== 1) doiMan(1);
+  veLai();
+  ke("Năm xe mẫu đã về chỗ cũ.");
+});
 
 /* ---------- Hộp thoại */
-document.querySelectorAll("[data-dong]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
-function moThem() {
+for (const b of $$("[data-dong]")) b.onclick = () => b.closest("dialog").close();
+$("#n-them").onclick = () => {
+  if (dangLai) return;
   const luaChon = (ten, ds, macDinh) => ds.map(([gt, ...con]) => tao("label", {}, tao("input", { type: "radio", name: ten, value: gt, checked: gt === macDinh }), ...con));
-  $("#chon-loai").replaceChildren(...luaChon("loai", Object.entries(tt.loai_xe).map(([loai, ten]) => [loai, hinhXe({ loai, ma: "XE01" }, 0.7), ten]), "con"));
-  $("#chon-nut").replaceChildren(...luaChon("nut", tt.nut.map((n) => [n.so, String(n.so)]), chon.hoi));
+  $("#chon-loai").replaceChildren(...luaChon("loai", Object.entries(tt.loai_xe).map(([loai, ten]) => [loai, hinhXe({ loai, ma: "XE01" }, 0.72), ten]), "con"));
+  $("#chon-noi").replaceChildren(...luaChon("nut", CAC_NUT.map((n) => [n, String(n)]), 3));
   $("#hop-them form").reset();
   $("#hop-them").showModal();
-}
-$("#hop-them form").onsubmit = (e) => {
-  const f = new FormData(e.target);
-  lamViec(async () => {
-    await lenh("them", { ten: f.get("ten"), loai: f.get("loai"), nut: Number(f.get("nut")) });
-    xoaKetQua();
-    const x = tt.xe.at(-1);
-    chon.ma = x.ma;
-    veLai();
-    noi(`Đã thêm ${x.ten}, định danh ${x.ma}, địa chỉ ${x.dia_chi}.`);
-  });
 };
+$("#hop-them form").onsubmit = baoLoi(async (e) => {
+  const f = new FormData(e.target);
+  dungMoiViec();
+  await lenh("them", { ten: f.get("ten"), loai: f.get("loai"), nut: Number(f.get("nut")) });
+  const x = tt.xe.at(-1);
+  chon.ma = x.ma;
+  xoaKetQua();
+  veLai();
+  noiThoai([[x.nut, `Chào mừng ${x.ma}! Đây là nhà của bạn`, "thay"]]);
+  ke(`${x.ten} được cấp định danh ${x.ma} và địa chỉ ${x.dia_chi}.`);
+});
 function moXoa(x) {
+  if (dangLai) return;
   $("#tua-xoa").textContent = `Xóa ${x.ten} (${x.ma})?`;
-  $("#hop-xoa form").onsubmit = () => lamViec(async () => {
+  $("#hop-xoa form").onsubmit = baoLoi(async () => {
+    dungMoiViec();
     await lenh("xoa", { ma: x.ma });
     xoaKetQua();
     veLai();
-    noi(`Đã xóa ${x.ten} (${x.ma}).`);
+    ke(`Đã xóa ${x.ten} (${x.ma}).`);
   });
   $("#hop-xoa").showModal();
 }
 
 /* ---------- Mở trang */
+dungNen();
+dungVat();
 new EventSource("/dang-mo"); // giữ kết nối để chương trình biết trang còn mở
 fetch("/api/trang-thai").then((t) => t.json()).then((d) => {
   tt = d;
-  chon.ma = tt.xe[0]?.ma;
+  chon.ma = tt.xe[0]?.ma ?? null;
+  doiMan(1);
   veLai();
-  noi("Chọn một xe rồi chuyển nút, hoặc bấm Tìm xe. Bấm vào cột cây số để xem bên trong nút.");
-  new ResizeObserver(() => {
-    doKhung();
-    veBan();
-  }).observe($("#ban"));
+  ke("Bấm Trình diễn để xem trọn bài, hoặc chọn một xe rồi cho nó chạy.");
 });

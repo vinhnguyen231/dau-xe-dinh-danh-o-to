@@ -2,11 +2,11 @@
 
 Mô phỏng 4 nút mạng (3, 9, 17, 25) và các ô tô di chuyển giữa chúng. Mỗi ô tô có định danh cố định, còn địa chỉ đổi theo nút. Chương trình tìm địa chỉ hiện tại bằng nhiều cách rồi so sánh số nút phải liên hệ. Bài thực hành 04: Định danh.
 
-![Giao diện Dấu Xe: nút 9 tìm XE01 bằng con trỏ chuyển tiếp, bên dưới là kết quả của sáu cách tìm](anh/giao_dien.png)
+![Dấu Xe đang so sánh sáu cách tìm: hồ ở giữa, bốn nút là bốn trạm bên đường vành đai](anh/giao_dien.png)
 
 ## Cách 1: tải bản .exe (Windows x64)
 
-Vào mục **Releases**, tải `DauXe.exe` rồi nhấp đúp. Trình duyệt tự mở http://127.0.0.1:5020. Không cần cài Python. Tệp chưa ký số nên Windows có thể cảnh báo: chọn **More info > Run anyway**.
+Vào mục **Releases**, tải `DauXe.exe` rồi nhấp đúp. Trình duyệt tự mở trang của ứng dụng. Không cần cài Python. Tệp chưa ký số nên Windows có thể cảnh báo: chọn **More info > Run anyway**.
 
 ## Cách 2: chạy từ mã nguồn
 
@@ -18,31 +18,40 @@ Chạy kiểm tra và thực nghiệm: `py thu_nghiem.py`. Số liệu được 
 
 ## Sử dụng
 
-Đường vành đai trên bản đồ cũng là vòng băm Chord: vị trí 0 ở giữa cạnh trên, tăng theo chiều kim đồng hồ. Mỗi cột cây số là một nút mạng. Xe chạy trên đường, tin nhắn đi bên trong vòng.
+Bấm **Trình diễn** để xem trọn bài trong khoảng 90 giây: xe đi qua 3 nút, lần lượt sáu cách tìm, rồi so sánh.
 
-| Muốn làm gì | Bấm vào đâu |
+Muốn tự làm thì đi theo ba màn:
+
+| Màn | Làm gì |
 |---|---|
-| Chuyển xe sang nút khác | Chọn xe, bấm số nút ở mục **Chuyển tới** |
-| Tìm một xe | Chọn nút hỏi và xe ở đầu trang, bấm **Tìm xe**. Cả sáu cách cùng chạy |
-| Xem đường đi của một cách tìm | Bấm vào tên cách tìm đó |
-| Dừng, đi từng bước để giải thích | Các nút ở góc phải mục từng bước |
-| Xem bảng bên trong một nút hoặc thư mục | Bấm vào cột cây số hoặc thư mục trên bản đồ |
-| Đổi nhóm multicast | Các số cạnh tên **Multicast** |
-| Chạy kịch bản của yêu cầu 3 | **Cho xe qua 3 nút rồi tìm** |
+| 1. Di chuyển xe | Chọn xe, bấm số nút. Định danh giữ nguyên, địa chỉ lật sang số mới. Xe để lại biển chỉ đường ở nút cũ và báo địa chỉ về nhà |
+| 2. Tìm xe | Chọn nút hỏi, chọn một trong sáu cách. Các nút trả lời bằng bong bóng thoại. Có thể dừng, lùi, tiến từng bước và đổi tốc độ |
+| 3. So sánh | Cả sáu cách cùng đi tìm một xe, cuối cùng xếp theo số nút phải hỏi |
 
-Trong sáu làn, ô viền xám là lần chuyển qua chính nút hỏi nên không tính. Broadcast và Multicast gửi mọi câu hỏi cùng lúc nên chỉ tốn một bước.
+Bấm vào một trạm hoặc đám mây để xem bảng bên trong nút đó.
+
+Đường vành đai quanh hồ cũng là vòng băm Chord: vị trí 0 ở xa nhất, tăng theo chiều kim đồng hồ. Đám mây là các thư mục trong cách phân cấp.
+
+| Tên trên màn hình | Tên kỹ thuật |
+|---|---|
+| Hỏi tất cả | Broadcast |
+| Hỏi một nhóm | Multicast |
+| Lần theo dấu | Forwarding Pointers |
+| Hỏi về nhà | Home-based |
+| Tra theo vòng | DHT – Chord, chỉ dùng successor |
+| Hỏi lên cấp trên | Hierarchical |
 
 ## Yêu cầu đề bài nằm ở đâu
 
 | Yêu cầu | Trên trang | Trong `dinh_danh.py` |
 |---|---|---|
-| 1. Quản lý, di chuyển, cập nhật địa chỉ | **Đội xe**, **Chuyển tới**, **Nhật ký** | `them`, `xoa`, `di_chuyen` |
-| 2. Broadcast, Multicast | Làn cùng tên | `_phat` |
-| 2. Forwarding Pointers | Làn cùng tên | `_tim_con_tro` |
-| 2. Home-based | Làn cùng tên | `_tim_home` |
-| 2. DHT – Chord, chỉ dùng successor | Làn cùng tên | `_tim_chord` |
-| 2. Hierarchical | Làn cùng tên | `_tim_phan_cap` |
-| 3. Đi qua 3 nút, hiện quá trình, so sánh | **Cho xe qua 3 nút rồi tìm** | `so_sanh` |
+| 1. Quản lý, di chuyển, cập nhật địa chỉ | Màn 1 | `them`, `xoa`, `di_chuyen` |
+| 2. Broadcast, Multicast | Màn 2 | `_phat` |
+| 2. Forwarding Pointers | Màn 2 | `_tim_con_tro` |
+| 2. Home-based | Màn 2 | `_tim_home` |
+| 2. DHT – Chord | Màn 2 | `_tim_chord` |
+| 2. Hierarchical | Màn 2 | `_tim_phan_cap` |
+| 3. Đi qua 3 nút, hiện quá trình, so sánh | **Trình diễn**, màn 3 | `so_sanh` |
 
 ## Quy ước
 

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dấu Xe</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M1 27V12a11 11 0 0 1 22 0v15z' fill='%23fff' stroke='%23333' stroke-width='1.500'/%3E%3Cpath d='M1.500 13V12a10.500 10.500 0 0 1 21 0v1z' fill='%23b9322a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ffb13d'/%3E%3Cpath d='M12 4v16M12 6h6l2 2-2 2h-6M12 12H6l-2 2 2 2h6' fill='none' stroke='%2312202b' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/dau_xe.css">
 </head>
-<body>
+<body data-man="1">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <!-- Hình xe lấy từ Nhịp Xe -->
   <symbol id="v-con" viewBox="0 0 92 33">
@@ -49,54 +49,95 @@
     <path fill="#fff" opacity=".2" d="M58 13.500l38 3.500c1.700.3 3 1 4 2L58 15.500z"/><path fill="#0b1517" d="M30 22h45v2H30zM88 21.500h15l.2.800c.2 1-.5 1.700-1.500 1.700H88z"/>
     <path fill="#0b1517" d="M13 24a10 10 0 0 1 20 0zM75 24a10 10 0 0 1 20 0z"/><circle cx="23" cy="20" r="8" fill="#050a0b"/><circle cx="23" cy="20" r="4" fill="#6f8488"/><circle cx="85" cy="20" r="8" fill="#050a0b"/><circle cx="85" cy="20" r="4" fill="#6f8488"/>
   </symbol>
+  <symbol id="v-banh" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.700" fill="#050a0b"/><circle cx="10" cy="10" r="8.600" fill="none" stroke="#2c3b3e" stroke-width=".8" stroke-dasharray="3 2.400"/><circle cx="10" cy="10" r="6.500" fill="#16272a"/><path d="M10 10V3.800M10 10l5.900-1.900M10 10l3.650 5M10 10l-3.650 5M10 10 4.100 8.100" stroke="#d6e2e2" stroke-width="2.200" stroke-linecap="round"/><circle cx="10" cy="10" r="6.200" fill="none" stroke="#b4c5c6" stroke-width="1"/><circle cx="10" cy="4.600" r="1.100" fill="#f5a742"/><circle cx="10" cy="10" r="1.500" fill="#33484c"/></symbol>
+  <symbol id="i-dau" viewBox="0 0 24 24"><path d="M12 3v18M12 5h6.500l2.500 2.500L18.500 10H12M12 12H5.500L3 14.500 5.500 17H12"/></symbol>
+  <symbol id="i-loa" viewBox="0 0 24 24"><path d="M3 10.500v3a1 1 0 0 0 1 1h3l8 4.500V5L7 9.500H4a1 1 0 0 0-1 1zM18.500 9a4.500 4.500 0 0 1 0 6"/></symbol>
+  <symbol id="i-nhom" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/></symbol>
+  <symbol id="i-nha" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5.500 9.500V20h13V9.500M10 20v-6h4v6"/></symbol>
+  <symbol id="i-vong" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="2" fill="currentColor"/><circle cx="20" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="20" r="2" fill="currentColor"/><circle cx="4" cy="12" r="2" fill="currentColor"/></symbol>
+  <symbol id="i-cay" viewBox="0 0 24 24"><path d="M12 8v4M5.500 16v-4h13v4M9 3h6v5H9zM3 16h5v5H3zM16 16h5v5h-5z"/></symbol>
   <symbol id="i-chay" viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></symbol>
   <symbol id="i-ngung" viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></symbol>
   <symbol id="i-lui" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-toi" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-  <symbol id="i-dau" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/></symbol>
+  <symbol id="i-lai" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/></symbol>
   <symbol id="i-dong" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-cong" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
 </svg>
 
 <header>
-  <h1><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M1 27V12a11 11 0 0 1 22 0v15z" fill="#fff" stroke="#1c262b" stroke-width="1.500"/><path d="M1.750 13V12a10.250 10.250 0 0 1 20.500 0v1z" fill="#b9322a"/></svg>Dấu Xe</h1>
-  <form id="cau-hoi">
-    <select id="nut-hoi" aria-label="Nút hỏi"></select>
-    <span>tìm</span>
-    <select id="xe-tim" aria-label="Xe cần tìm"></select>
-    <button class="chinh">Tìm xe</button>
-  </form>
-  <button id="kich-ban">Cho xe qua 3 nút rồi tìm</button>
-  <button id="dat-lai" class="nhe">Đặt lại từ đầu</button>
+  <h1><span class="logo"><svg aria-hidden="true"><use href="#i-dau"/></svg></span>Dấu Xe</h1>
+  <nav id="cac-man" aria-label="Các màn">
+    <button data-man="1" aria-pressed="true"><b>1</b>Di chuyển xe</button>
+    <button data-man="2" aria-pressed="false"><b>2</b>Tìm xe</button>
+    <button data-man="3" aria-pressed="false"><b>3</b>So sánh</button>
+    <i aria-hidden="true"></i>
+  </nav>
+  <button id="dat-lai" class="nhe">Đặt lại</button>
+  <button id="trinh-dien" class="chinh"><svg aria-hidden="true"><use href="#i-chay"/></svg><span>Trình diễn</span></button>
 </header>
 
 <main>
-  <section id="khung-ban" aria-label="Bản đồ mạng">
-    <p id="loi-ke" role="status"></p>
-    <div id="ban"><svg id="nen" aria-hidden="true"></svg><div id="lop"></div></div>
-  </section>
-
-  <aside id="ben" aria-label="Đội xe và chi tiết nút"></aside>
-
-  <section id="so-sanh" aria-labelledby="tua-lan">
-    <div class="dau-lan"><h2 id="tua-lan">Sáu cách tìm</h2><span>Các nút đã hỏi</span><span class="so">Nút</span><span class="so">Tin</span></div>
-    <div id="lan"></div>
-    <p id="nhan-xet"></p>
-  </section>
-
-  <section id="tung-buoc" aria-labelledby="tua-buoc">
-    <div class="dau-buoc">
-      <h2 id="tua-buoc"></h2>
-      <div id="dieu-khien" role="group" aria-label="Xem từng bước">
-        <button data-lam="dau" title="Xem lại từ đầu" aria-label="Xem lại từ đầu"><svg><use href="#i-dau"/></svg></button>
-        <button data-lam="lui" title="Bước trước" aria-label="Bước trước"><svg><use href="#i-lui"/></svg></button>
-        <button data-lam="chay" title="Chạy" aria-label="Chạy"><svg><use href="#i-chay"/></svg></button>
-        <button data-lam="toi" title="Bước sau" aria-label="Bước sau"><svg><use href="#i-toi"/></svg></button>
-      </div>
+  <section id="san-khau" aria-label="Bản đồ mạng">
+    <div id="khung-canh">
+      <svg id="nen" viewBox="0 0 1200 640" aria-hidden="true"></svg>
+      <i class="may-troi" aria-hidden="true"></i><i class="may-troi" aria-hidden="true"></i><i class="may-troi" aria-hidden="true"></i>
+      <svg id="canh" viewBox="0 0 1200 640">
+        <defs>
+          <radialGradient id="g-den"><stop offset="0" stop-color="#ffdf9a" stop-opacity=".85"/><stop offset="1" stop-color="#ffdf9a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="g-pha"><stop offset="0" stop-color="#fff1c4" stop-opacity=".75"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></linearGradient>
+          <marker id="mui" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+        </defs>
+        <g id="mat-dat"></g><g id="vet-dat"></g><g id="vat"></g><g id="lop-vet"></g><g id="troi"></g><g id="lop-tin"></g><g id="lop-loi"></g>
+      </svg>
     </div>
-    <p id="mo-ta"></p>
-    <ol id="buoc"></ol>
+    <div id="hop-nut" role="dialog" aria-label="Bên trong nút" data-mo="0"></div>
   </section>
+
+  <section id="thuyet-minh" aria-label="Thuyết minh">
+    <div id="loi-ke" role="status"></div>
+    <div id="dieu-khien" role="group" aria-label="Xem từng bước">
+      <span id="cham" aria-hidden="true"></span>
+      <button data-lam="dau" title="Xem lại từ đầu" aria-label="Xem lại từ đầu"><svg><use href="#i-lai"/></svg></button>
+      <button data-lam="lui" title="Bước trước" aria-label="Bước trước"><svg><use href="#i-lui"/></svg></button>
+      <button data-lam="chay" title="Chạy" aria-label="Chạy"><svg><use href="#i-chay"/></svg></button>
+      <button data-lam="toi" title="Bước sau" aria-label="Bước sau"><svg><use href="#i-toi"/></svg></button>
+    </div>
+    <button id="toc-do" title="Đổi tốc độ" aria-label="Tốc độ 1 lần">1×</button>
+  </section>
+
+  <aside>
+    <section class="man" data-man="1" aria-label="Di chuyển xe">
+      <div id="the-xe">
+        <div class="duong-nho"><div class="vach"></div><div id="xe-to"></div></div>
+        <h2 id="ten-xe"></h2>
+        <dl><div><dt>Định danh</dt><dd id="dinh-danh"></dd><dd class="ghi">Giữ nguyên</dd></div><div><dt>Địa chỉ</dt><dd id="dia-chi"></dd><dd class="ghi">Đổi theo nút</dd></div></dl>
+        <div id="chuyen" role="group" aria-label="Chuyển tới nút"></div>
+        <p id="hanh-trinh"></p>
+      </div>
+      <div class="tua"><h2>Đội xe</h2><button id="n-them"><svg aria-hidden="true"><use href="#i-cong"/></svg>Thêm xe</button></div>
+      <div id="doi-xe"></div>
+    </section>
+
+    <section class="man" data-man="2" aria-label="Tìm xe">
+      <div class="cau"><span>Nút</span><div class="chon-nut" data-cho="hoi" role="group" aria-label="Nút đi hỏi"></div><span>đi tìm</span><select class="chon-xe" aria-label="Xe cần tìm"></select></div>
+      <div id="cac-cach"></div>
+      <div id="giai-thich">
+        <p id="mo-ta"></p>
+        <div id="nhom"><span>Nhóm được hỏi</span><div class="chon-nut" data-cho="nhom" role="group" aria-label="Nhóm multicast"></div></div>
+        <div id="so-lieu"><div><b id="so-nut">0</b><span>nút đã hỏi</span></div><div><b id="so-tin">0</b><span>tin đã gửi</span></div></div>
+        <ol id="buoc"></ol>
+      </div>
+    </section>
+
+    <section class="man" data-man="3" aria-label="So sánh">
+      <div class="cau"><span>Nút</span><div class="chon-nut" data-cho="hoi" role="group" aria-label="Nút đi hỏi"></div><span>đi tìm</span><select class="chon-xe" aria-label="Xe cần tìm"></select></div>
+      <button id="n-dua" class="chinh"><svg aria-hidden="true"><use href="#i-chay"/></svg><span>Cho 6 cách cùng tìm</span></button>
+      <p class="chu-phu">Cách nào phải hỏi ít nút hơn thì tốt hơn.</p>
+      <div id="duong-dua"></div>
+      <div id="ket-luan"></div>
+    </section>
+  </aside>
 </main>
 
 <dialog id="hop-them" aria-labelledby="tua-them">
@@ -104,8 +145,8 @@
     <h2 id="tua-them">Thêm xe</h2>
     <label class="o-ten">Tên xe<input name="ten" required maxlength="40" autocomplete="off" placeholder="Ví dụ: Xe đưa đón"></label>
     <fieldset><legend>Loại xe</legend><div id="chon-loai"></div></fieldset>
-    <fieldset><legend>Đăng ký tại</legend><div id="chon-nut"></div></fieldset>
-    <p class="chu-phu">Nơi đăng ký là nút gốc của xe. Định danh được cấp tự động và không cấp lại.</p>
+    <fieldset><legend>Đăng ký tại nút</legend><div id="chon-noi"></div></fieldset>
+    <p class="chu-phu">Nơi đăng ký là nhà của xe. Định danh được cấp tự động và không cấp lại.</p>
     <div class="nut-hop"><button type="button" data-dong>Để sau</button><button class="chinh">Thêm xe</button></div>
   </form>
 </dialog>
@@ -116,6 +157,7 @@
     <div class="nut-hop"><button type="button" data-dong>Giữ lại</button><button class="nguy">Xóa xe</button></div>
   </form>
 </dialog>
+<script src="/canh.js"></script>
 <script src="/dau_xe.js"></script>
 </body>
 </html>
